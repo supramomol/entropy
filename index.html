@@ -59,8 +59,6 @@ input[type=number] { width: 64px; }
 .link { display: flex; gap: 6px; width: 100%; }
 .link input { flex: 1; min-width: 0; font: 12.5px ui-monospace, Menlo, monospace; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
 .btn.small { padding: 5px 12px; }
-.name { display: flex; flex-direction: column; gap: 3px; width: 100%; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
-.name input { font: inherit; font-size: 14px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; max-width: 220px; }
 .warn { color: var(--b); }
 #guestCard p { margin: 0 0 6px; }
 #guestCard p:last-child { margin: 0; color: var(--muted); font-size: 13.5px; }
@@ -228,7 +226,6 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
       <div class="link"><input id="link" type="text" readonly data-ta="invite" aria-label="Send this link to your opponent"><button class="btn small" id="copy" type="button" data-t="copy">Copy</button></div>
       <p class="hint" id="netHint"></p>
       <p class="hint warn" id="localWarn" data-t="localWarn" hidden></p>
-      <label class="name"><span data-t="yourName">Your name, shown to your opponent (optional)</span><input id="myName" type="text" maxlength="20" autocomplete="off"></label>
     </div>
     <div class="row" id="rowLevel">
       <span class="lab" data-t="computer">Computer</span>
@@ -700,13 +697,13 @@ const Entropy = (() => {
   const GUEST = (() => {
     const h = new URLSearchParams(location.hash.slice(1)), code = h.get('j') || '';
     if (!/^[a-z0-9]{10,40}$/.test(code)) return null;
-    return { code, name: (h.get('n') || '').trim().slice(0, 20), lang: h.get('l') };
+    return { code, lang: h.get('l') };
   })();
 
   /* ---------- settings ---------- */
   const KEY = 'entropy.settings.v1';
   const S = Object.assign({ mode: 'cpu', level: 'beginner', first: 'you', n: 2, p: 5, dev: false, hints: false,
-    lang: /^fr/i.test(navigator.language || '') ? 'fr' : 'en', code: '', name: '', rec: '', peer: false, chances: false }, load());
+    lang: /^fr/i.test(navigator.language || '') ? 'fr' : 'en', code: '', rec: '', peer: false, chances: false }, load());
   // The game used to open on 3 x 3. Settings saved in those days move to the new 2 x 2 start once;
   // a board chosen after that is remembered as usual.
   if (!S.start2) { S.n = 2; S.start2 = true; }
@@ -720,7 +717,6 @@ const Entropy = (() => {
     S.n = clamp(Math.round(+S.n) || 2, limits().nMin, limits().nMax);
     S.p = clamp(Math.round(+S.p) || 4, limits().pMin, limits().pMax);
     if (!['cpu', 'two', 'net'].includes(S.mode)) S.mode = 'cpu';
-    S.name = String(S.name || '').slice(0, 20);
     if (!['random', 'beginner', 'advanced', 'expert'].includes(S.level)) S.level = 'beginner';
     if (!['you', 'cpu'].includes(S.first)) S.first = 'you';
     if (!['en', 'fr'].includes(S.lang)) S.lang = 'en';
@@ -736,7 +732,6 @@ const Entropy = (() => {
       invite: 'Send this link to your opponent', copy: 'Copy', copied: 'Copied',
       netWaiting: 'Waiting for your opponent to open the link…',
       netJoined: 'Your opponent has opened the link. The same link works every time.',
-      yourName: 'Your name, shown to your opponent (optional)',
       localWarn: 'This page is open from your own computer, so the link will not work for anyone else yet. The game first has to be put on the web.',
       opp: 'Opponent', oppSubj: 'Your opponent', oppMid: 'your opponent',
       guestWith: o => 'Online game with ' + o + '.',
@@ -793,7 +788,6 @@ const Entropy = (() => {
       invite: 'Envoyez ce lien à votre adversaire', copy: 'Copier', copied: 'Copié',
       netWaiting: 'En attente : votre adversaire n’a pas encore ouvert le lien…',
       netJoined: 'Votre adversaire a ouvert le lien. Le même lien fonctionne à chaque fois.',
-      yourName: 'Votre nom, affiché chez votre adversaire (facultatif)',
       localWarn: 'Cette page est ouverte depuis votre ordinateur : le lien ne fonctionnera pas encore pour quelqu’un d’autre. Le jeu doit d’abord être mis en ligne.',
       opp: 'Adversaire', oppSubj: 'Votre adversaire', oppMid: 'votre adversaire',
       guestWith: o => 'Partie en ligne avec ' + o + '.',
@@ -873,13 +867,12 @@ const Entropy = (() => {
     $('chat').hidden = !online; $('tagline').hidden = online; $('chatLog').hidden = !online;
     if (host) {
       $('link').value = inviteLink();
-      if (document.activeElement !== $('myName')) $('myName').value = S.name;
       $('netHint').textContent = S.peer ? L.netJoined : L.netWaiting;
       $('localWarn').hidden = !LOCAL;
     }
     document.body.classList.toggle('guest', !!GUEST);
     $('guestCard').hidden = !GUEST;
-    if (GUEST) $('guestWith').innerHTML = L.guestWith(GUEST.name ? '<b>' + esc(GUEST.name) + '</b>' : L.oppMid);
+    if (GUEST) $('guestWith').textContent = L.guestWith(L.oppMid);
     $('segN').hidden = S.dev; $('devNLab').hidden = !S.dev;
     $('selP').hidden = S.dev; $('devP').hidden = !S.dev; $('hintsLab').hidden = !S.dev;
     $('devN').value = S.n; $('devP').value = S.p;
@@ -892,7 +885,7 @@ const Entropy = (() => {
   }
   function changed(keepFirst) { tidy(); save(); score = [0, 0]; newGame(keepFirst === true); syncControls(); }
   const LOCAL = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
-  const inviteLink = () => location.href.split('#')[0] + '#j=' + S.code + '&l=' + S.lang + (S.name ? '&n=' + encodeURIComponent(S.name) : '');
+  const inviteLink = () => location.href.split('#')[0] + '#j=' + S.code + '&l=' + S.lang;
 
   /* ---------- the computer thinks in a background thread (same code runs here if that is unavailable) ---------- */
   const ask = (() => {
@@ -944,14 +937,13 @@ const Entropy = (() => {
   }
   const coord = i => String.fromCharCode(97 + i % G.n) + (Math.floor(i / G.n) + 1);
   // Online, player 0 is the host and player 1 the guest; each side sees itself as "You", in blue.
-  const oppName = () => GUEST ? GUEST.name : '';
   const names = () => {
     if (!G.net) return G.cpu < 0 ? L.names2 : L.names1;
-    const a = []; a[net.role] = L.names1[0]; a[1 - net.role] = oppName() || L.opp;
+    const a = []; a[net.role] = L.names1[0]; a[1 - net.role] = L.opp;
     return a;
   };
   const who = i => G.net
-    ? { name: i === net.role ? L.names1[0] : esc(oppName() || L.oppSubj), cpu: false, you: i === net.role }
+    ? { name: i === net.role ? L.names1[0] : L.oppSubj, cpu: false, you: i === net.role }
     : { name: names()[i], cpu: i === G.cpu, you: G.cpu >= 0 && i !== G.cpu };
   const tone = i => G.net ? (i === net.role ? 'A' : 'B') : (i ? 'B' : 'A');
   const mine = i => G.net ? i === net.role : i !== G.cpu;
@@ -1285,7 +1277,7 @@ const Entropy = (() => {
     if (!chatMine(msg)) chatBlink();
   }
   function chatShow() {
-    const other = oppName() || L.opp, got = $('chatGot'), list = $('chatList'), today = new Date().toDateString();
+    const other = L.opp, got = $('chatGot'), list = $('chatList'), today = new Date().toDateString();
     let last = null, sent = null;
     for (const x of chat.list) if (chatMine(x)) sent = x; else last = x;
     // The box to write in shows, in grey, the last message you sent (with a tick once it has gone out).
@@ -1430,8 +1422,7 @@ const Entropy = (() => {
     const two = G.cpu < 0, nm = i => '<b class="p' + tone(i) + '">' + esc(names()[i]) + '</b>';
     const line = t => '<span>' + t + '</span>', small = t => '<span class="how">' + t + '</span>';
     if (G.net) {
-      const o = oppName() ? esc(oppName()) : '';
-      const oS = '<b class="pB">' + (o || L.oppSubj) + '</b>', oM = o ? '<b class="pB">' + o + '</b>' : L.oppMid;
+      const oS = '<b class="pB">' + L.oppSubj + '</b>', oM = L.oppMid;
       if (G.phase === 'wait') return line(net.synced && GUEST ? L.netNoGame(oM) : L.netConnecting);
       if (G.phase === 'over') { const c = coord(G.last.s); return line(G.winner === net.role ? L.youWin(c) : L.wins2(oS, c)); }
       const myTurn = actor() === net.role, n = '<span class="m">' + G.m + '</span>';
@@ -1700,12 +1691,38 @@ const Entropy = (() => {
     if (G) showChances();
   });
   $('link').addEventListener('focus', e => e.target.select());
-  $('myName').addEventListener('input', e => { S.name = e.target.value.trim().slice(0, 20); save(); $('link').value = inviteLink(); });
   window.addEventListener('hashchange', () => location.reload());
+
+  /* ---------- staying up to date ----------
+     The site may hold a newer version of this page than the one that is open: a browser keeps a page for
+     ten minutes and a tab keeps its page for as long as it stays open. So the page asks the site when it
+     was last changed (a few bytes: when it opens, when it comes back into view, every five minutes) and
+     reloads itself if the site is ahead, at a moment when nothing can be lost: an online game is saved
+     as it goes, a game on this screen is not, so there it waits for a page with nothing played. */
+  let freshBusy = false;
+  async function freshen() {
+    if (freshBusy || !/^https?:$/.test(location.protocol)) return;
+    freshBusy = true;
+    try {
+      const r = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+      const site = Date.parse(r.headers.get('Last-Modified') || ''), mine = Date.parse(document.lastModified);
+      if (!r.ok || !(site > mine + 1500)) return;
+      let tried = []; try { tried = (sessionStorage.getItem('entropy.fresh') || '').split(':'); } catch (e) { tried = []; }
+      if (+tried[0] === site && Date.now() - tried[1] < 600000) return;   // reloaded for that version a moment ago and still got the old page: wait
+      const idle = G && !G.busy && !$('chatIn').value && document.activeElement !== $('chatIn') &&
+        (G.net || (!G.log.length && score[0] + score[1] === 0));
+      if (!idle) return;
+      try { sessionStorage.setItem('entropy.fresh', site + ':' + Date.now()); } catch (e) { return; }
+      location.reload();
+    } catch (e) { /* no connection: next time */ }
+    finally { freshBusy = false; }
+  }
+  setInterval(() => { if (!document.hidden) freshen(); }, 300000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     if (net.on) netPoll(false);
     if (chat.blinkDue) chatBlink();
+    freshen();
   });
   let lastSide = 0;
   const resized = () => {
@@ -1728,7 +1745,8 @@ const Entropy = (() => {
   applyLang();
   if (GUEST) guestEnter(); else if (S.mode === 'net') netEnter(); else newGame();
   syncControls();
-  window.entropyGame = { get state() { return G; }, get net() { return net; }, settings: S, restart: changed, fx, chat };
+  freshen();
+  window.entropyGame = { get state() { return G; }, get net() { return net; }, settings: S, restart: changed, fx, chat, freshen };
 })();
 </script>
 </body>
