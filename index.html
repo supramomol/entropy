@@ -146,6 +146,8 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
 .chatRow { display: flex; gap: 6px; }
 #chatIn { flex: 1; min-width: 0; height: 23px; font: inherit; font-size: 14px; line-height: 17px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 2px 9px; }
 #chatIn:focus-visible { outline: 2px solid var(--a); outline-offset: 1px; }
+#chatIn::placeholder { color: var(--muted); opacity: 1; }
+#chatIn:placeholder-shown { text-overflow: ellipsis; }
 .chatRow .btn { padding: 0 11px; font-size: 13px; border-radius: 8px; }
 #chatGot { height: 19px; line-height: 19px; padding: 0 9px; border-radius: 7px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
 #chatGot.none { color: var(--muted); font-style: italic; cursor: default; }
@@ -179,7 +181,7 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
     <h1 data-t="title">Entropy</h1>
     <p class="sub" id="tagline" data-t="tagline">Name a number. Your opponent moves that many stones. Empty a cell to win.</p>
     <form class="sub" id="chat" autocomplete="off" hidden>
-      <div class="chatRow"><input id="chatIn" type="text" maxlength="160" enterkeyhint="send" data-tp="chatWrite" data-ta="chatWrite" placeholder="Write a message…" aria-label="Write a message…"><button class="btn small" type="submit" data-t="chatSend">Send</button></div>
+      <div class="chatRow"><input id="chatIn" type="text" maxlength="160" enterkeyhint="send" data-ta="chatWrite" placeholder="Write a message…" aria-label="Write a message…"><button class="btn small" type="submit" data-t="chatSend">Send</button></div>
       <div id="chatGot" aria-live="polite"></div>
     </form>
     <div class="top">
@@ -751,7 +753,7 @@ const Entropy = (() => {
       board: 'Board', stonesPer: 'Stones per cell', newGame: 'New game', dev: "Developer's mode", verdicts: 'Show solver verdicts',
       again: 'Play again', moves: 'Moves', rules: 'Rules', setup: 'Game setup', numbers: 'Number of stones to move', size: 'Board size n',
       chances: 'Chances of winning', chancesHow: 'An estimate from the position on the board, for two evenly matched players.', pct: v => v + '%',
-      chatWrite: 'Write a message…', chatSend: 'Send', chatSent: 'Sent ✓', chatNone: 'Messages you receive appear here.',
+      chatWrite: 'Write a message…', chatSend: 'Send', chatNone: 'Messages you receive appear here.',
       chatTitle: 'Messages', chatEmpty: 'No messages yet.', says: n => n + ':',
       rule1: 'Every cell of the board starts with the same number of stones.',
       rule2: 'One player names a number: 1, 2 or 3. It has to be a number of stones that can actually be moved.',
@@ -809,7 +811,7 @@ const Entropy = (() => {
       board: 'Plateau', stonesPer: 'Pierres par case', newGame: 'Nouvelle partie', dev: 'Mode développeur', verdicts: 'Afficher les verdicts du solveur',
       again: 'Rejouer', moves: 'Coups', rules: 'Règles', setup: 'Réglages de la partie', numbers: 'Nombre de pierres à déplacer', size: 'Taille n du plateau',
       chances: 'Chances de gagner', chancesHow: 'Une estimation d’après la position sur le plateau, pour deux joueurs de même force.', pct: v => v + ' %',
-      chatWrite: 'Écrire un message…', chatSend: 'Envoyer', chatSent: 'Envoyé ✓', chatNone: 'Les messages reçus s’affichent ici.',
+      chatWrite: 'Écrire un message…', chatSend: 'Envoyer', chatNone: 'Les messages reçus s’affichent ici.',
       chatTitle: 'Messages', chatEmpty: 'Aucun message pour l’instant.', says: n => n + ' :',
       rule1: 'Au départ, chaque case du plateau contient le même nombre de pierres.',
       rule2: 'Un joueur annonce un nombre\u00a0: 1, 2 ou 3. Ce doit être un nombre de pierres qu\u2019il est réellement possible de déplacer.',
@@ -1268,8 +1270,10 @@ const Entropy = (() => {
   }
   function chatShow() {
     const other = oppName() || L.opp, got = $('chatGot'), list = $('chatList'), today = new Date().toDateString();
-    let last = null;
-    for (const x of chat.list) if (!chatMine(x)) last = x;
+    let last = null, sent = null;
+    for (const x of chat.list) if (chatMine(x)) sent = x; else last = x;
+    // The box to write in shows, in grey, the last message you sent (with a tick once it has gone out).
+    $('chatIn').placeholder = sent ? sent.t + (sent.u ? '' : ' ✓') : L.chatWrite;
     got.textContent = last ? '' : L.chatNone;
     got.title = last ? last.t : '';
     got.classList.toggle('none', !last);
@@ -1661,8 +1665,7 @@ const Entropy = (() => {
     e.preventDefault();
     const box = $('chatIn');
     if (!chatSend(box.value)) return;
-    box.value = ''; box.placeholder = L.chatSent;
-    setTimeout(() => { box.placeholder = L.chatWrite; }, 1800);
+    box.value = '';
     if (window.matchMedia && matchMedia('(pointer: coarse)').matches) box.blur();   // on a phone, put the keyboard away so the board shows
   });
   $('copy').addEventListener('click', async () => {
