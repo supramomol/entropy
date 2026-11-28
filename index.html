@@ -27,11 +27,12 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 syst
 main { max-width: 620px; margin: 0 auto; padding: 22px 16px 56px; }
 header { display: flex; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; margin-bottom: 14px; }
 h1 { font-size: 27px; line-height: 1; margin: 0; letter-spacing: .02em; color: #fff; background: linear-gradient(180deg, #3d7ded, #2358c8); padding: 8px 15px 9px; border-radius: 13px; box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 4px 12px rgba(35,88,200,.25); }
-header p { margin: 0; color: var(--muted); font-size: 14.5px; order: 3; flex: 1 1 100%; }
+header .sub { margin: 0; order: 3; flex: 1 1 100%; min-width: 0; }
+#tagline { color: var(--muted); font-size: 14.5px; }
 .top { order: 2; margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .lang { font: inherit; font-size: 13px; color: var(--muted); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 3px 12px; cursor: pointer; }
 .lang:hover { color: var(--ink); border-color: var(--ink); }
-@media (min-width: 700px) { header p { order: 2; flex: 1 1 0; } .top { order: 3; } }
+@media (min-width: 700px) { header .sub { order: 2; flex: 1 1 0; } .top { order: 3; } }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px 16px; margin-bottom: 14px; }
 
 /* ---------- layout and setup ---------- */
@@ -138,6 +139,23 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
 .oddsBar .knob { position: absolute; z-index: 1; top: 50%; left: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; border-radius: 50%; background: var(--card); border: 2px solid var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: left .6s cubic-bezier(.4,0,.2,1); }
 @media (prefers-reduced-motion: reduce) { .oddsBar .fill, .oddsBar .knob { transition: none; } }
 
+/* ---------- chat (online games) ---------- */
+#chat { display: flex; flex-direction: column; gap: 4px; max-width: 560px; }
+.chatRow { display: flex; gap: 6px; }
+#chatIn { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 4px 10px; }
+#chatIn:focus-visible { outline: 2px solid var(--a); outline-offset: 1px; }
+#chatGot { min-height: 31px; padding: 4px 10px; border-radius: 9px; font-size: 15px; overflow-wrap: anywhere; }
+#chatGot.none { color: var(--muted); font-style: italic; font-size: 14px; }
+#chatGot.blink { animation: chatBlink .6s ease-in-out 4; }
+@keyframes chatBlink { 0%, 100% { box-shadow: 0 0 0 2px transparent; } 35%, 65% { box-shadow: 0 0 0 2px var(--b); } }
+@keyframes chatHold { 0%, 90% { box-shadow: 0 0 0 2px var(--b); } 100% { box-shadow: 0 0 0 2px transparent; } }
+@media (prefers-reduced-motion: reduce) { #chatGot.blink { animation: chatHold 2.6s linear 1; } }
+#chatList { list-style: none; margin: 8px 0 0; padding: 0; max-height: 220px; overflow: auto; font-size: 13.5px; }
+#chatList li { padding: 2px 0; overflow-wrap: anywhere; }
+#chatList li.wait { opacity: .55; }
+#chatList .when { margin-left: 7px; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+#chatEmpty { margin-top: 8px; }
+
 /* ---------- phones ---------- */
 @media (max-width: 520px) {
   h1 { font-size: 22px; padding: 6px 11px 7px; border-radius: 11px; }
@@ -153,7 +171,11 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
 <main>
   <header>
     <h1 data-t="title">Entropy</h1>
-    <p data-t="tagline">Name a number. Your opponent moves that many stones. Empty a cell to win.</p>
+    <p class="sub" id="tagline" data-t="tagline">Name a number. Your opponent moves that many stones. Empty a cell to win.</p>
+    <form class="sub" id="chat" autocomplete="off" hidden>
+      <div class="chatRow"><input id="chatIn" type="text" maxlength="160" enterkeyhint="send" data-tp="chatWrite" data-ta="chatWrite" placeholder="Write a message…" aria-label="Write a message…"><button class="btn small" type="submit" data-t="chatSend">Send</button></div>
+      <div id="chatGot" aria-live="polite"></div>
+    </form>
     <div class="top">
       <button class="btn" id="new" type="button" data-t="newGame">New game</button>
       <button class="lang" id="lang" type="button">Français</button>
@@ -252,6 +274,11 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
   <details open>
     <summary data-t="moves">Moves</summary>
     <ol id="log"></ol>
+  </details>
+  <details id="chatLog" hidden>
+    <summary data-t="chatTitle">Messages</summary>
+    <ul id="chatList"></ul>
+    <p class="hint" id="chatEmpty" data-t="chatEmpty">No messages yet.</p>
   </details>
   <details class="rules">
     <summary data-t="rules">Rules</summary>
@@ -718,6 +745,8 @@ const Entropy = (() => {
       board: 'Board', stonesPer: 'Stones per cell', newGame: 'New game', dev: "Developer's mode", verdicts: 'Show solver verdicts',
       again: 'Play again', moves: 'Moves', rules: 'Rules', setup: 'Game setup', numbers: 'Number of stones to move', size: 'Board size n',
       chances: 'Chances of winning', chancesHow: 'An estimate from the position on the board, for two evenly matched players.', pct: v => v + '%',
+      chatWrite: 'Write a message…', chatSend: 'Send', chatSent: 'Sent ✓', chatNone: 'Messages you receive appear here.',
+      chatTitle: 'Messages', chatEmpty: 'No messages yet.', says: n => n + ':',
       rule1: 'Every cell of the board starts with the same number of stones.',
       rule2: 'One player names a number: 1, 2 or 3. It has to be a number of stones that can actually be moved.',
       rule3: 'The other player moves exactly that many stones from one cell to a cell next to it (up, down, left or right). The cell receiving the stones must hold at least as many stones as the cell giving them.',
@@ -774,6 +803,8 @@ const Entropy = (() => {
       board: 'Plateau', stonesPer: 'Pierres par case', newGame: 'Nouvelle partie', dev: 'Mode développeur', verdicts: 'Afficher les verdicts du solveur',
       again: 'Rejouer', moves: 'Coups', rules: 'Règles', setup: 'Réglages de la partie', numbers: 'Nombre de pierres à déplacer', size: 'Taille n du plateau',
       chances: 'Chances de gagner', chancesHow: 'Une estimation d’après la position sur le plateau, pour deux joueurs de même force.', pct: v => v + ' %',
+      chatWrite: 'Écrire un message…', chatSend: 'Envoyer', chatSent: 'Envoyé ✓', chatNone: 'Les messages reçus s’affichent ici.',
+      chatTitle: 'Messages', chatEmpty: 'Aucun message pour l’instant.', says: n => n + ' :',
       rule1: 'Au départ, chaque case du plateau contient le même nombre de pierres.',
       rule2: 'Un joueur annonce un nombre\u00a0: 1, 2 ou 3. Ce doit être un nombre de pierres qu\u2019il est réellement possible de déplacer.',
       rule3: 'L\u2019autre joueur déplace exactement ce nombre de pierres d\u2019une case vers une case voisine (en haut, en bas, à gauche ou à droite). La case qui reçoit les pierres doit en contenir au moins autant que la case qui les donne.',
@@ -817,6 +848,7 @@ const Entropy = (() => {
     document.title = L.title;
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = L[el.dataset.t];
     for (const el of document.querySelectorAll('[data-ta]')) el.setAttribute('aria-label', L[el.dataset.ta]);
+    for (const el of document.querySelectorAll('[data-tp]')) el.placeholder = L[el.dataset.tp];
     const btn = $('lang'), other = S.lang === 'en' ? 'fr' : 'en';
     btn.textContent = L.other; btn.lang = other;
   }
@@ -829,6 +861,8 @@ const Entropy = (() => {
     $('rowLevel').hidden = !cpu; $('rowFirst').hidden = !(cpu || host);
     $('firstOther').textContent = host ? L.opp : L.theCpu;
     $('rowNet').hidden = !host;
+    const online = S.mode === 'net';               // the chat takes the place of the tagline in online games
+    $('chat').hidden = !online; $('tagline').hidden = online; $('chatLog').hidden = !online;
     if (host) {
       $('link').value = inviteLink();
       if (document.activeElement !== $('myName')) $('myName').value = S.name;
@@ -1066,6 +1100,7 @@ const Entropy = (() => {
     if (rec.r !== 0 && rec.r !== 1) return;
     const theirs = rec.r !== net.role;
     if (theirs && !net.peer) { net.peer = true; if (!GUEST && !S.peer) { S.peer = true; save(); } syncControls(); }
+    if (rec.c !== undefined) { chatReceive(rec); return; }         // a chat message, not a game
     const greet = theirs && rec.hi === 1 && !quiet;                // the other side has just arrived
     if (rec.k === undefined) { if (greet && net.k) netReply(); return; }
     const st = replay(rec);
@@ -1146,6 +1181,7 @@ const Entropy = (() => {
     else if (role === 0) netNew(S.first === 'cpu' ? 1 : 0, [0, 0]); // the host's very first online game
     else netSend({ v: 1, r: 1, hi: 1 });                           // a guest who has nothing yet
     render(); showTrouble();
+    chatFlush();                                                   // messages written while there was no connection
     net.timer = setInterval(() => { if (!document.hidden) netPoll(false); }, 45000);
     setTimeout(() => { if (run === net.run) netPoll(false); }, 4000);
   }
@@ -1155,6 +1191,7 @@ const Entropy = (() => {
     let rec = null; try { rec = JSON.parse(S.rec); } catch (e) { rec = null; }
     const st = replay(rec);
     if (st) adopt(rec, st); else { blank(S.n, S.p, -1, 'wait'); render(); }
+    chatLoad(S.code);
     netStart(0, S.code);
   }
   function guestEnter() {
@@ -1162,11 +1199,94 @@ const Entropy = (() => {
     let rec = null; try { rec = JSON.parse(localStorage.getItem('entropy.guest.' + GUEST.code)); } catch (e) { rec = null; }
     const st = replay(rec);
     if (st) adopt(rec, st); else { blank(2, 5, -1, 'wait'); render(); }
+    chatLoad(GUEST.code);
     netStart(1, GUEST.code);
   }
   function showTrouble() {
     const el = $('trouble'), bad = net.on && net.synced && (net.down || net.fail >= 2);
     el.hidden = !bad; el.textContent = bad ? L.netTrouble : '';
+  }
+
+  /* ---------- chat, in online games only ----------
+     One line to write on and one line for the last message received; everything said is kept in the
+     Messages panel under the moves. A message travels like a move, as one small post to the relay, which
+     holds it for 12 hours in case the other side is away. Each message has its own id, so one that comes
+     round twice (the relay repeats everything after a reload) is shown once. Messages are only ever put
+     on the page as plain text. */
+  const CHAT_MAX = 160, CHAT_KEEP = 300;
+  const chat = { key: '', list: [], sending: false, fail: 0, blinkDue: false };
+  const chatClean = t => String(t).replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, CHAT_MAX);
+  const chatValid = x => !!x && typeof x.i === 'string' && /^[\w-]{4,40}$/.test(x.i) && (x.r === 0 || x.r === 1) &&
+    typeof x.t === 'string' && x.t.length > 0 && x.t.length <= CHAT_MAX && Number.isFinite(x.d);
+  const chatMine = x => x.r === net.role;
+  function chatLoad(code) {
+    chat.key = 'entropy.chat.' + code + '.' + net.role; chat.list = []; chat.blinkDue = false;
+    try { const a = JSON.parse(localStorage.getItem(chat.key)); if (Array.isArray(a)) chat.list = a.filter(chatValid).slice(-CHAT_KEEP); } catch (e) { chat.list = []; }
+    chatShow();
+  }
+  function chatSave() { try { localStorage.setItem(chat.key, JSON.stringify(chat.list)); } catch (e) { /* private window */ } }
+  function chatAdd(msg) {
+    chat.list.push(msg);
+    if (chat.list.length > CHAT_KEEP) chat.list.splice(0, chat.list.length - CHAT_KEEP);
+    chatSave(); chatShow();
+  }
+  function chatSend(text) {
+    const t = chatClean(text);
+    if (!t || !G || !G.net) return false;
+    chatAdd({ i: net.role + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8), r: net.role, t, d: Date.now(), u: 1 });
+    chatFlush();
+    return true;
+  }
+  async function chatFlush() {                      // what is still to go out, oldest first, one post at a time
+    if (chat.sending || !net.on) return;
+    const msg = chat.list.find(x => x.u && chatMine(x));
+    if (!msg) return;
+    const run = net.run, key = chat.key;
+    chat.sending = true;
+    let ok = false;
+    try { ok = (await fetch(RELAY + net.code, { method: 'POST', body: JSON.stringify({ v: 1, r: msg.r, c: { i: msg.i, t: msg.t, d: msg.d } }) })).ok; } catch (e) { ok = false; }
+    chat.sending = false;
+    if (ok) { delete msg.u; if (key === chat.key) { chatSave(); chatShow(); } }
+    if (run !== net.run) return;
+    if (ok) { chat.fail = 0; net.fail = 0; } else { chat.fail++; net.fail++; }
+    showTrouble();
+    if (chat.list.some(x => x.u && chatMine(x))) setTimeout(chatFlush, ok ? 200 : Math.min(30000, 2000 * 2 ** Math.min(chat.fail, 4)));
+  }
+  function chatReceive(rec) {
+    const c = rec.c;
+    if (!c || typeof c.t !== 'string') return;
+    const msg = { i: c.i, r: rec.r, t: chatClean(c.t), d: c.d };
+    if (!chatValid(msg) || chat.list.some(x => x.i === msg.i)) return;   // not a message, or one we already have
+    chatAdd(msg);
+    if (!chatMine(msg)) chatBlink();
+  }
+  function chatShow() {
+    const other = oppName() || L.opp, got = $('chatGot'), list = $('chatList'), today = new Date().toDateString();
+    let last = null;
+    for (const x of chat.list) if (!chatMine(x)) last = x;
+    got.textContent = last ? '' : L.chatNone;
+    got.classList.toggle('none', !last);
+    if (last) { const b = document.createElement('b'); b.className = 'pB'; b.textContent = L.says(other); got.append(b, ' ' + last.t); }
+    list.textContent = '';
+    for (const x of chat.list) {
+      const li = document.createElement('li'), b = document.createElement('b'), when = document.createElement('span'), d = new Date(x.d);
+      b.className = chatMine(x) ? 'pA' : 'pB'; b.textContent = L.says(chatMine(x) ? L.names1[0] : other);
+      when.className = 'when';
+      when.textContent = (d.toDateString() === today ? '' : d.toLocaleDateString(S.lang, { day: 'numeric', month: 'short' }) + ' ') + d.toLocaleTimeString(S.lang, { hour: '2-digit', minute: '2-digit' });
+      if (x.u) li.className = 'wait';               // not sent yet
+      li.append(b, ' ' + x.t, when);
+      list.appendChild(li);
+    }
+    $('chatEmpty').hidden = chat.list.length > 0;
+    list.scrollTop = list.scrollHeight;
+  }
+  // A rounded rectangle blinks a few times around the line that shows the message. If the page is not
+  // being looked at, it blinks when the player comes back.
+  function chatBlink() {
+    if (document.hidden) { chat.blinkDue = true; return; }
+    chat.blinkDue = false;
+    const el = $('chatGot');
+    el.classList.remove('blink'); void el.offsetWidth; el.classList.add('blink');
   }
 
   /* ---------- drawing ---------- */
@@ -1523,7 +1643,15 @@ const Entropy = (() => {
   $('lang').addEventListener('click', () => {
     S.lang = S.lang === 'en' ? 'fr' : 'en'; save();
     if (GUEST) { try { localStorage.setItem('entropy.guest.lang', S.lang); } catch (e) { /* private window */ } }
-    applyLang(); syncControls(); render(); showTrouble();
+    applyLang(); syncControls(); render(); showTrouble(); chatShow();
+  });
+  $('chat').addEventListener('submit', e => {
+    e.preventDefault();
+    const box = $('chatIn');
+    if (!chatSend(box.value)) return;
+    box.value = ''; box.placeholder = L.chatSent;
+    setTimeout(() => { box.placeholder = L.chatWrite; }, 1800);
+    if (window.matchMedia && matchMedia('(pointer: coarse)').matches) box.blur();   // on a phone, put the keyboard away so the board shows
   });
   $('copy').addEventListener('click', async () => {
     const box = $('link'); let ok = false;
@@ -1541,7 +1669,11 @@ const Entropy = (() => {
   $('link').addEventListener('focus', e => e.target.select());
   $('myName').addEventListener('input', e => { S.name = e.target.value.trim().slice(0, 20); save(); $('link').value = inviteLink(); });
   window.addEventListener('hashchange', () => location.reload());
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && net.on) netPoll(false); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    if (net.on) netPoll(false);
+    if (chat.blinkDue) chatBlink();
+  });
   let lastSide = 0;
   const resized = () => {
     const side = cells.length ? cells[0].el.clientWidth : 0;
@@ -1563,7 +1695,7 @@ const Entropy = (() => {
   applyLang();
   if (GUEST) guestEnter(); else if (S.mode === 'net') netEnter(); else newGame();
   syncControls();
-  window.entropyGame = { get state() { return G; }, get net() { return net; }, settings: S, restart: changed, fx };
+  window.entropyGame = { get state() { return G; }, get net() { return net; }, settings: S, restart: changed, fx, chat };
 })();
 </script>
 </body>
