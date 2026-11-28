@@ -140,16 +140,22 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
 @media (prefers-reduced-motion: reduce) { .oddsBar .fill, .oddsBar .knob { transition: none; } }
 
 /* ---------- chat (online games) ---------- */
-#chat { display: flex; flex-direction: column; gap: 4px; max-width: 560px; }
+/* The two lines together are as tall as the title (44px), so going online does not move the board.
+   The line received never wraps: a long message ends in "…" and a click on it opens the Messages panel. */
+#chat { display: flex; flex-direction: column; gap: 2px; max-width: 560px; align-self: center; }
 .chatRow { display: flex; gap: 6px; }
-#chatIn { flex: 1; min-width: 0; font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 9px; padding: 4px 10px; }
+#chatIn { flex: 1; min-width: 0; height: 23px; font: inherit; font-size: 14px; line-height: 17px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 2px 9px; }
 #chatIn:focus-visible { outline: 2px solid var(--a); outline-offset: 1px; }
-#chatGot { min-height: 31px; padding: 4px 10px; border-radius: 9px; font-size: 15px; overflow-wrap: anywhere; }
-#chatGot.none { color: var(--muted); font-style: italic; font-size: 14px; }
+.chatRow .btn { padding: 0 11px; font-size: 13px; border-radius: 8px; }
+#chatGot { height: 19px; line-height: 19px; padding: 0 9px; border-radius: 7px; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+#chatGot.none { color: var(--muted); font-style: italic; cursor: default; }
 #chatGot.blink { animation: chatBlink .6s ease-in-out 4; }
-@keyframes chatBlink { 0%, 100% { box-shadow: 0 0 0 2px transparent; } 35%, 65% { box-shadow: 0 0 0 2px var(--b); } }
-@keyframes chatHold { 0%, 90% { box-shadow: 0 0 0 2px var(--b); } 100% { box-shadow: 0 0 0 2px transparent; } }
+@keyframes chatBlink { 0%, 100% { box-shadow: inset 0 0 0 2px transparent; } 35%, 65% { box-shadow: inset 0 0 0 2px var(--b); } }
+@keyframes chatHold { 0%, 90% { box-shadow: inset 0 0 0 2px var(--b); } 100% { box-shadow: inset 0 0 0 2px transparent; } }
 @media (prefers-reduced-motion: reduce) { #chatGot.blink { animation: chatHold 2.6s linear 1; } }
+/* Touch screens: 16px type in the box, or the phone zooms in when it is tapped. The box is then 3px taller,
+   and the margins take the block back to the height of a two-line tagline (42px). */
+@media (max-width: 699px), (pointer: coarse) { #chatIn { height: 26px; font-size: 16px; line-height: 20px; } #chat { margin: -1px 0 -4px; } }
 #chatList { list-style: none; margin: 8px 0 0; padding: 0; max-height: 220px; overflow: auto; font-size: 13.5px; }
 #chatList li { padding: 2px 0; overflow-wrap: anywhere; }
 #chatList li.wait { opacity: .55; }
@@ -1265,6 +1271,7 @@ const Entropy = (() => {
     let last = null;
     for (const x of chat.list) if (!chatMine(x)) last = x;
     got.textContent = last ? '' : L.chatNone;
+    got.title = last ? last.t : '';
     got.classList.toggle('none', !last);
     if (last) { const b = document.createElement('b'); b.className = 'pB'; b.textContent = L.says(other); got.append(b, ' ' + last.t); }
     list.textContent = '';
@@ -1644,6 +1651,11 @@ const Entropy = (() => {
     S.lang = S.lang === 'en' ? 'fr' : 'en'; save();
     if (GUEST) { try { localStorage.setItem('entropy.guest.lang', S.lang); } catch (e) { /* private window */ } }
     applyLang(); syncControls(); render(); showTrouble(); chatShow();
+  });
+  $('chatGot').addEventListener('click', () => {    // the line shows one line only: a click opens everything said
+    if (!chat.list.length) return;
+    const log = $('chatLog');
+    log.open = true; log.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
   });
   $('chat').addEventListener('submit', e => {
     e.preventDefault();
