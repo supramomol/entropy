@@ -1020,7 +1020,7 @@ const Entropy = (() => {
   // The game so far: who named first, then per turn the number and the two cells, e.g. "3ab2cd1".
   function record() {
     return { v: 1, r: net.role, k: net.k, n: G.n, p: G.p, f: G.first, sc: net.sc,
-      a: G.log.map(x => x.m + CH[x.s] + CH[x.t]).join('') + (G.phase === 'move' ? G.m : '') };
+      a: G.log.map(x => x.m + CH[x.s] + CH[x.t]).join('') + (G.phase === 'move' ? G.m : ''), e: chat.epoch };
   }
   // Plays a record through the rules; null if anything in it is not a legal game.
   function replay(rec) {
@@ -1113,6 +1113,7 @@ const Entropy = (() => {
     if (rec.k === undefined) { if (greet && net.k) netReply(); return; }
     const st = replay(rec);
     if (!st) return;
+    chatEpoch(rec.e);                                              // the other side knows of a later "New game": messages wiped here too
     if (G.busy || net.applying) { net.pending = rec; return; }     // looked at again once the stones have landed
     const have = net.k ? record() : null;
     let take = false, grows = false;
@@ -1196,18 +1197,18 @@ const Entropy = (() => {
   function netEnter() {                             // the host turns online play on (or comes back to it)
     if (!S.code) { S.code = randomCode(); S.rec = ''; S.peer = false; save(); }
     net.role = 0; net.k = 0; net.sc = [0, 0]; net.code = S.code;
+    chatLoad(S.code);
     let rec = null; try { rec = JSON.parse(S.rec); } catch (e) { rec = null; }
     const st = replay(rec);
     if (st) adopt(rec, st); else { blank(S.n, S.p, -1, 'wait'); render(); }
-    chatLoad(S.code);
     netStart(0, S.code);
   }
   function guestEnter() {
     net.role = 1; net.k = 0; net.sc = [0, 0]; net.code = GUEST.code;
+    chatLoad(GUEST.code);
     let rec = null; try { rec = JSON.parse(localStorage.getItem('entropy.guest.' + GUEST.code)); } catch (e) { rec = null; }
     const st = replay(rec);
     if (st) adopt(rec, st); else { blank(2, 5, -1, 'wait'); render(); }
-    chatLoad(GUEST.code);
     netStart(1, GUEST.code);
   }
   function showTrouble() {
@@ -1222,17 +1223,30 @@ const Entropy = (() => {
      round twice (the relay repeats everything after a reload) is shown once. Messages are only ever put
      on the page as plain text. */
   const CHAT_MAX = 160, CHAT_KEEP = 300;
-  const chat = { key: '', list: [], sending: false, fail: 0, blinkDue: false };
+  const chat = { key: '', list: [], epoch: 0, sending: false, fail: 0, blinkDue: false };
   const chatClean = t => String(t).replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, CHAT_MAX);
   const chatValid = x => !!x && typeof x.i === 'string' && /^[\w-]{4,40}$/.test(x.i) && (x.r === 0 || x.r === 1) &&
     typeof x.t === 'string' && x.t.length > 0 && x.t.length <= CHAT_MAX && Number.isFinite(x.d);
   const chatMine = x => x.r === net.role;
   function chatLoad(code) {
-    chat.key = 'entropy.chat.' + code + '.' + net.role; chat.list = []; chat.blinkDue = false;
-    try { const a = JSON.parse(localStorage.getItem(chat.key)); if (Array.isArray(a)) chat.list = a.filter(chatValid).slice(-CHAT_KEEP); } catch (e) { chat.list = []; }
+    chat.key = 'entropy.chat.' + code + '.' + net.role; chat.list = []; chat.epoch = 0; chat.blinkDue = false;
+    try {
+      const a = JSON.parse(localStorage.getItem(chat.key)), list = Array.isArray(a) ? a : a && a.list;   // a bare list: saved by an earlier version
+      if (Array.isArray(list)) chat.list = list.filter(chatValid).slice(-CHAT_KEEP);
+      if (a && !Array.isArray(a) && Number.isFinite(a.e) && a.e > 0) chat.epoch = a.e;
+    } catch (e) { chat.list = []; }
     chatShow();
   }
-  function chatSave() { try { localStorage.setItem(chat.key, JSON.stringify(chat.list)); } catch (e) { /* private window */ } }
+  function chatSave() { try { localStorage.setItem(chat.key, JSON.stringify({ e: chat.epoch, list: chat.list })); } catch (e) { /* private window */ } }
+  // "New game" wipes the messages on both screens. The moment of the wipe (chat.epoch) then travels with
+  // every game record and every message: a page that learns of a later wipe empties its own messages, and
+  // anything written before the wipe is dropped wherever it turns up (the relay repeats 12 hours of posts).
+  function chatWipe(when) {
+    chat.epoch = when; chat.list = []; chat.blinkDue = false;
+    $('chatGot').classList.remove('blink');
+    chatSave(); chatShow();
+  }
+  function chatEpoch(e) { if (Number.isFinite(e) && e > chat.epoch && e < Date.now() + 864e5) chatWipe(e); }
   function chatAdd(msg) {
     chat.list.push(msg);
     if (chat.list.length > CHAT_KEEP) chat.list.splice(0, chat.list.length - CHAT_KEEP);
@@ -1252,7 +1266,7 @@ const Entropy = (() => {
     const run = net.run, key = chat.key;
     chat.sending = true;
     let ok = false;
-    try { ok = (await fetch(RELAY + net.code, { method: 'POST', body: JSON.stringify({ v: 1, r: msg.r, c: { i: msg.i, t: msg.t, d: msg.d } }) })).ok; } catch (e) { ok = false; }
+    try { ok = (await fetch(RELAY + net.code, { method: 'POST', body: JSON.stringify({ v: 1, r: msg.r, c: { i: msg.i, t: msg.t, d: msg.d, e: chat.epoch } }) })).ok; } catch (e) { ok = false; }
     chat.sending = false;
     if (ok) { delete msg.u; if (key === chat.key) { chatSave(); chatShow(); } }
     if (run !== net.run) return;
@@ -1263,6 +1277,8 @@ const Entropy = (() => {
   function chatReceive(rec) {
     const c = rec.c;
     if (!c || typeof c.t !== 'string') return;
+    if (Number.isFinite(c.e)) { if (c.e < chat.epoch) return; chatEpoch(c.e); }   // written before the last wipe: gone
+    else if (!(c.d >= chat.epoch)) return;                                         // an older page does not say: go by the time it was written
     const msg = { i: c.i, r: rec.r, t: chatClean(c.t), d: c.d };
     if (!chatValid(msg) || chat.list.some(x => x.i === msg.i)) return;   // not a message, or one we already have
     chatAdd(msg);
@@ -1644,10 +1660,12 @@ const Entropy = (() => {
     if (G.net) { if (G.phase === 'over') netNew(1 - G.first, score); } else newGame();
     syncControls();
   });
-  // New game: everything back to the start. Scores at zero and you name the first number.
+  // New game: everything back to the start. Scores at zero, you name the first number, and online the
+  // messages are wiped on both screens.
   $('new').addEventListener('click', () => {
     if (GUEST) return;
     score = [0, 0]; S.first = 'you'; save();
+    if (S.mode === 'net') chatWipe(Math.max(Date.now(), chat.epoch + 1));
     newGame(true);
     syncControls();
   });
