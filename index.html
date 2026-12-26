@@ -997,14 +997,22 @@ const Entropy = (() => {
   }
 
   /* ---------- online play ----------
-     The two browsers never talk to each other directly. Each one posts the whole game so far (a few dozen
-     characters) to a public message relay under a random, unguessable address, and listens there for the
-     other's posts. Every post is checked against the rules before it is believed; the longest legal game
-     wins, so lost or repeated posts do no harm and either side can leave and come back. */
-  const RELAY = 'https://ntfy.sh/entropy-';
+     The two browsers never talk to each other directly. Each one keeps the whole game so far (a few dozen
+     characters) in a small database, in a room with a random, unguessable name, and listens there for the
+     other's. Every record is checked against the rules before it is believed; the longest legal game
+     wins, so a lost or repeated update does no harm and either side can leave and come back.
+     The database is a Firebase Realtime Database, used through its plain web interface (no library):
+       <room>/r0 and <room>/r1    the latest record of the host and of the guest, each as one text
+       <room>/c/<id>              one chat message, as one text
+     A write goes out as a POST marked "treat as PUT": the kind of request a page may send to another
+     site without asking first. */
+  const DB_SITE = 'https://entropy-ce65a-default-rtdb.firebaseio.com/entropy/';
+  const DB = (LOCAL && new URLSearchParams(location.search).get('db')) || DB_SITE;   // tests on this computer use a stand-in database
   const CH = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
   const net = { on: false, run: 0, role: 0, code: '', k: 0, sc: [0, 0], es: null, timer: 0, live: false, down: false, synced: false,
-    lastId: '', seen: new Set(), pending: null, applying: false, outbox: null, sending: false, fail: 0, replied: 0, peer: false };
+    pending: null, applying: false, outbox: null, sending: false, fail: 0, replied: 0, peer: false };
+  const dbPut = (path, value) =>                    // value null: delete
+    fetch(DB + net.code + path + '.json?print=silent&x-http-method-override=PUT', { method: 'POST', body: JSON.stringify(value) });
   function randomCode() {
     const a = new Uint8Array(20); crypto.getRandomValues(a);
     return Array.from(a, x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join('');
@@ -1084,7 +1092,7 @@ const Entropy = (() => {
     const body = net.outbox, run = net.run;
     net.sending = true;
     let ok = false;
-    try { ok = (await fetch(RELAY + net.code, { method: 'POST', body })).ok; } catch (e) { ok = false; }
+    try { ok = (await dbPut('/r' + net.role, body)).ok; } catch (e) { ok = false; }
     if (run !== net.run) return;
     net.sending = false;
     if (ok) { if (net.outbox === body) net.outbox = null; net.fail = 0; } else net.fail++;
@@ -1132,30 +1140,59 @@ const Entropy = (() => {
     netPending();
   }
   function netPending() { if (net.pending) { const rec = net.pending; net.pending = null; netReceive(rec, false); } }
-  function netEnvelope(json, quiet) {
-    let env, rec;
-    try { env = JSON.parse(json); } catch (e) { return; }
-    if (!env || env.event !== 'message' || typeof env.message !== 'string') return;
-    if (env.id) { if (net.seen.has(env.id)) return; net.seen.add(env.id); net.lastId = env.id; }
-    try { rec = JSON.parse(env.message); } catch (e) { return; }
-    if (rec && rec.v === 1) netReceive(rec, quiet);
+  // What the database says: the whole room (path "/"), or the one thing in it that changed ("/r1", "/c/<id>").
+  // Records are taken before messages, so that a "New game" is known before old messages are looked at.
+  function netApply(path, data, quiet) {
+    const at = path.split('/').filter(Boolean);
+    const read = text => { let x = null; try { x = JSON.parse(text); } catch (e) { x = null; } return x && x.v === 1 ? x : null; };
+    if (!at.length) {
+      if (!data || typeof data !== 'object') return;
+      netApply('/r0', data.r0, quiet); netApply('/r1', data.r1, quiet); netApply('/c', data.c, quiet);
+    } else if ((at[0] === 'r0' || at[0] === 'r1') && at.length === 1) {
+      const rec = typeof data === 'string' ? read(data) : null;
+      if (rec && rec.r === +at[0][1] && rec.c === undefined) netReceive(rec, quiet);      // a record counts only under its own side's name
+    } else if (at[0] === 'c' && at.length <= 2) {
+      const texts = at.length === 2 ? [data] : data && typeof data === 'object' ? Object.values(data) : [];
+      const msgs = texts.map(t => typeof t === 'string' ? read(t) : null).filter(m => m && m.c && typeof m.c === 'object');
+      msgs.sort((a, b) => (+a.c.d || 0) - (+b.c.d || 0));                                // oldest first
+      for (const m of msgs) netReceive(m, quiet);
+      if (at.length === 1) chatTrim(data);
+    }
   }
-  async function netPoll(quiet) {                   // everything the relay still remembers (it keeps 12 hours)
+  async function netPoll(quiet) {                   // the whole room, as the database has it now
     const run = net.run;
     try {
-      const r = await fetch(RELAY + net.code + '/json?poll=1&since=12h');
+      const r = await fetch(DB + net.code + '.json');
       if (!r.ok) return false;
-      const text = await r.text();
+      const data = await r.json();
       if (run !== net.run) return false;
-      for (const line of text.split('\n')) if (line.trim()) netEnvelope(line, quiet);
+      netApply('/', data, quiet);
       return true;
     } catch (e) { return false; }
   }
+  async function netPeek() {                        // just the other side's record: a light check now and then, in case the live line missed something
+    const run = net.run, at = '/r' + (1 - net.role);
+    try {
+      const r = await fetch(DB + net.code + at + '.json');
+      if (!r.ok) return;
+      const data = await r.json();
+      if (run === net.run) netApply(at, data, true);
+    } catch (e) { /* next time */ }
+  }
   function netListen() {
-    const run = net.run, es = new EventSource(RELAY + net.code + '/sse');
+    const run = net.run, es = new EventSource(DB + net.code + '.json');
+    let first = true;                               // each time the line opens, the database first sends the whole room
+    const on = e => {
+      if (run !== net.run) return;
+      let d = null; try { d = JSON.parse(e.data); } catch (err) { d = null; }
+      if (!d || typeof d.path !== 'string') return;
+      const quiet = first && d.path === '/'; first = false;
+      if (e.type === 'patch' && d.data && typeof d.data === 'object') for (const k of Object.keys(d.data)) netApply(d.path + '/' + k, d.data[k], quiet);
+      else netApply(d.path, d.data, quiet);
+    };
     net.es = es;
-    es.onopen = () => { if (run !== net.run) return; net.live = true; net.down = false; showTrouble(); netPoll(false); };
-    es.onmessage = e => { if (run === net.run) netEnvelope(e.data, false); };
+    es.addEventListener('put', on); es.addEventListener('patch', on);
+    es.onopen = () => { if (run !== net.run) return; first = true; net.live = true; net.down = false; showTrouble(); };
     es.onerror = () => {
       if (run !== net.run) return;
       net.live = false;
@@ -1171,7 +1208,7 @@ const Entropy = (() => {
   }
   async function netStart(role, code) {
     netStop();
-    Object.assign(net, { on: true, role, code, synced: false, lastId: '', seen: new Set(), pending: null, applying: false,
+    Object.assign(net, { on: true, role, code, synced: false, pending: null, applying: false,
       outbox: null, sending: false, fail: 0, replied: 0, peer: role === 0 && !!S.peer });
     const run = net.run;
     if (!(await netPoll(true)) && run === net.run) net.down = true;
@@ -1183,8 +1220,7 @@ const Entropy = (() => {
     else netSend({ v: 1, r: 1, hi: 1 });                           // a guest who has nothing yet
     render(); showTrouble();
     chatFlush();                                                   // messages written while there was no connection
-    net.timer = setInterval(() => { if (!document.hidden) netPoll(false); }, 45000);
-    setTimeout(() => { if (run === net.run) netPoll(false); }, 4000);
+    net.timer = setInterval(() => { if (!document.hidden) netPeek(); }, 45000);
   }
   function netEnter() {                             // the host turns online play on (or comes back to it)
     if (!S.code) { S.code = randomCode(); S.rec = ''; S.peer = false; save(); }
@@ -1210,10 +1246,10 @@ const Entropy = (() => {
 
   /* ---------- chat, in online games only ----------
      One line to write on and one line for the last message received; everything said is kept in the
-     Messages panel under the moves. A message travels like a move, as one small post to the relay, which
-     holds it for 12 hours in case the other side is away. Each message has its own id, so one that comes
-     round twice (the relay repeats everything after a reload) is shown once. Messages are only ever put
-     on the page as plain text. */
+     Messages panel under the moves. A message is one small text in the room's database, where it waits if
+     the other side is away. Each message has its own id, so one that comes round twice (the database
+     sends the whole room again whenever the line reopens) is shown once. Messages are only ever put on
+     the page as plain text. */
   const CHAT_MAX = 160, CHAT_KEEP = 300;
   const chat = { key: '', list: [], epoch: 0, sending: false, fail: 0, blinkDue: false };
   const chatClean = t => String(t).replace(/[\u0000-\u001f\u007f\s]+/g, ' ').trim().slice(0, CHAT_MAX);
@@ -1232,11 +1268,23 @@ const Entropy = (() => {
   function chatSave() { try { localStorage.setItem(chat.key, JSON.stringify({ e: chat.epoch, list: chat.list })); } catch (e) { /* private window */ } }
   // "New game" wipes the messages on both screens. The moment of the wipe (chat.epoch) then travels with
   // every game record and every message: a page that learns of a later wipe empties its own messages, and
-  // anything written before the wipe is dropped wherever it turns up (the relay repeats 12 hours of posts).
+  // anything written before the wipe is dropped wherever it turns up.
   function chatWipe(when) {
     chat.epoch = when; chat.list = []; chat.blinkDue = false;
     $('chatGot').classList.remove('blink');
     chatSave(); chatShow();
+  }
+  // The host keeps the room tidy: messages from before the last wipe, and the oldest ones beyond what a
+  // page keeps, are deleted from the database (a few at a time; the next look at the room does the rest).
+  function chatTrim(all) {
+    if (net.role !== 0 || !all || typeof all !== 'object') return;
+    const rows = Object.keys(all).map(id => {
+      let d = 0, e = 0;
+      try { const m = JSON.parse(all[id]); d = +m.c.d || 0; e = +m.c.e || 0; } catch (err) { d = 0; }
+      return { id, d, e };
+    }).sort((a, b) => a.d - b.d);
+    const old = rows.filter((x, i) => x.e < chat.epoch || i < rows.length - CHAT_KEEP).slice(0, 20);
+    for (const x of old) if (/^[\w-]{1,60}$/.test(x.id)) dbPut('/c/' + x.id, null).catch(() => {});
   }
   function chatEpoch(e) { if (Number.isFinite(e) && e > chat.epoch && e < Date.now() + 864e5) chatWipe(e); }
   function chatAdd(msg) {
@@ -1258,7 +1306,7 @@ const Entropy = (() => {
     const run = net.run, key = chat.key;
     chat.sending = true;
     let ok = false;
-    try { ok = (await fetch(RELAY + net.code, { method: 'POST', body: JSON.stringify({ v: 1, r: msg.r, c: { i: msg.i, t: msg.t, d: msg.d, e: chat.epoch } }) })).ok; } catch (e) { ok = false; }
+    try { ok = (await dbPut('/c/' + msg.i, JSON.stringify({ v: 1, r: msg.r, c: { i: msg.i, t: msg.t, d: msg.d, e: chat.epoch } }))).ok; } catch (e) { ok = false; }
     chat.sending = false;
     if (ok) { delete msg.u; if (key === chat.key) { chatSave(); chatShow(); } }
     if (run !== net.run) return;
@@ -1656,7 +1704,10 @@ const Entropy = (() => {
   $('new').addEventListener('click', () => {
     if (GUEST) return;
     score = [0, 0]; S.first = 'you'; save();
-    if (S.mode === 'net') chatWipe(Math.max(Date.now(), chat.epoch + 1));
+    if (S.mode === 'net') {
+      chatWipe(Math.max(Date.now(), chat.epoch + 1));
+      if (net.on) dbPut('/c', null).catch(() => {});               // and out of the database (if this fails, the host's tidying gets them later)
+    }
     newGame(true);
     syncControls();
   });
@@ -1720,7 +1771,7 @@ const Entropy = (() => {
   setInterval(() => { if (!document.hidden) freshen(); }, 300000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
-    if (net.on) netPoll(false);
+    if (net.on) { netPoll(false); if (net.es && net.es.readyState === 2) netListen(); }   // a phone may have cut the live line while the page was away
     if (chat.blinkDue) chatBlink();
     freshen();
   });
