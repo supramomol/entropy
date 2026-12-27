@@ -915,7 +915,7 @@ const Entropy = (() => {
   /* ---------- game state ---------- */
   let G = null, gen = 0, geo = null, solvable = true, score = [0, 0], cells = [], disc = 20;
 
-  function newGame(keepFirst) {
+  function newGame(keepFirst, swap) {
     if (S.mode === 'net') { netNew(S.first === 'cpu' ? 1 : 0, [0, 0]); return; }   // online: a new series, both sides
     const n = S.n, p = S.p;
     // Against the computer, the first number changes hands at every game (once a game has actually been played).
@@ -924,7 +924,8 @@ const Entropy = (() => {
     geo = Entropy.geometry(n);
     solvable = Entropy.brain(geo, n * n * p).exact;
     const cpu = S.mode === 'cpu' ? 1 : -1;
-    const caller = cpu === 1 && S.first === 'cpu' ? 1 : 0;
+    // Two players on one screen: Player A names first, and Play again hands the first number to the other player.
+    const caller = cpu === 1 ? (S.first === 'cpu' ? 1 : 0) : (swap === true && G && !G.net && G.cpu < 0 ? 1 - G.first : 0);
     G = {
       gen: ++gen, n, p, cpu, level: S.level, first: caller,
       board: new Array(n * n).fill(p), shown: new Array(n * n).fill(p),
@@ -1696,7 +1697,7 @@ const Entropy = (() => {
   $('hints').addEventListener('change', e => { S.hints = e.target.checked; save(); render(); });
   // Play again: the next game of the series. Scores stay and the first number changes hands.
   $('again').addEventListener('click', () => {
-    if (G.net) { if (G.phase === 'over') netNew(1 - G.first, score); } else newGame();
+    if (G.net) { if (G.phase === 'over') netNew(1 - G.first, score); } else newGame(false, true);
     syncControls();
   });
   // New game: everything back to the start. Scores at zero, you name the first number, and online the
