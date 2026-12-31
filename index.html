@@ -162,6 +162,157 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
 #chatList .when { margin-left: 7px; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
 #chatEmpty { margin-top: 8px; }
 
+/* ---------- environments ----------
+   Everything above is the classic look and stays as it is. An environment (THEMES in the script) puts
+   data-theme on the page: its own colours, a table under the board, a dish in every cell (.dish) and
+   stones that the script lays out in the round. What the environments share comes first, then one
+   block for each. The pictures (wood, tiles) are small drawings written out in the style sheet. */
+.dish { display: none; }
+[data-theme] body { background-color: var(--table); background-image: var(--floor); background-size: var(--floor-size); }
+[data-theme] body::before { content: ""; position: fixed; z-index: -1; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: var(--light); }
+[data-theme] h1 { font-family: var(--display); color: var(--sign-ink); background: var(--sign); box-shadow: var(--sign-edge); }
+[data-theme] #tagline { color: var(--on-muted); }
+[data-theme] .lang { color: var(--on); border-color: var(--on-line); }
+[data-theme] .lang:hover { color: #fff; border-color: #fff; }
+[data-theme] .btn { color: var(--btn-ink); background: var(--btn); box-shadow: var(--btn-edge); }
+[data-theme] #chatGot { color: var(--ink); background: var(--card); }
+[data-theme] #chatGot.none { color: var(--muted); }
+[data-theme] .card, [data-theme] aside details { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+[data-theme] aside details { padding: 10px 16px; margin-bottom: 12px; }
+[data-theme] #status, [data-theme] summary, [data-theme] .num { font-family: var(--display); }
+[data-theme] #boardBox { z-index: 0; margin: 36px auto 38px; }
+[data-theme] #boardBox::before { content: ""; position: absolute; z-index: -1; }
+[data-theme] .cell, [data-theme] .cell.can, [data-theme] .cell.sel, [data-theme] .cell.tgt, [data-theme] .cell.void { border: 0; border-radius: 0; background: none; box-shadow: none; transform: none; }
+[data-theme] .cell:focus-visible { outline: none; }
+[data-theme] .cell:focus-visible .count { outline: 2px solid #fff; outline-offset: 2px; }
+[data-theme] .dish { display: block; position: absolute; transition: box-shadow .15s, transform .12s; }
+[data-theme] .cell .stones { display: block; left: 19%; right: auto; top: 19%; bottom: auto; width: 62%; height: 62%; padding: 0; }
+[data-theme] .stones i { position: absolute; margin: calc(var(--d) / -2) 0 0 calc(var(--d) / -2); transform: rotate(var(--r, 0deg)) scale(var(--s, 1), calc(var(--s, 1) * var(--y, 1))); }
+[data-theme] .cell .count { left: 1.5%; top: 1.5%; z-index: 1; display: grid; place-items: center; width: calc(var(--fs) * 1.56); height: calc(var(--fs) * 1.56); border-radius: 50%; font-family: var(--display); font-size: calc(var(--fs) * .88); line-height: 1; }
+[data-theme] .cell .coord { right: 3%; top: 3%; z-index: 1; font: 600 11px/1 var(--display); letter-spacing: .04em; }
+[data-theme] .cell.sel::after, [data-theme] .cell.tgt::after { left: calc(1.5% + var(--fs) * 1.66); top: calc(1.5% + var(--fs) * .3); z-index: 1; padding: 0 .5em; border-radius: 999px; color: #fff; background: var(--ok); font-size: calc(var(--fs) * .54); line-height: 1.7; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+[data-theme] #board.plain .count { left: 19%; top: 19%; width: 62%; height: 62%; transform: none; color: var(--dish-ink); background: none; box-shadow: none; font-size: var(--fs); }
+[data-theme] #arrow line, [data-theme] #arrow circle { filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+@media (max-width: 520px) { [data-theme] #boardBox { margin: 30px auto 32px; } }
+
+/* Swiss chalet: an old wooden table, a checked cloth, a stoneware plate per cell, pebbles from the river. */
+:root[data-theme="chalet"] {
+  color-scheme: light;
+  --bg: #f1e6cf; --card: #fbf5e6; --ink: #35251a; --muted: #7d6a58; --line: #dccbae;
+  --a: #2b5fa5; --b: #b9471d; --ok: #2c8a56; --ok-soft: rgba(44,138,86,.42); --ok-tint: rgba(44,138,86,.12);
+  --win: #e7a90f; --win-soft: rgba(246,194,62,.62);
+  --shadow: 0 1px 2px rgba(25,10,0,.45), 0 10px 24px rgba(25,10,0,.32);
+  --table: #653f21; --floor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='720' height='560'><defs><filter id='a' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.0035 .08' numOctaves='4' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .15 0 0 0 0 .07 0 0 0 0 .02 1 .8 0 0 -.55'/></filter><filter id='b' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.003 .1' numOctaves='4' seed='9' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .15 0 0 0 0 .07 0 0 0 0 .02 1 .8 0 0 -.55'/></filter><filter id='c' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.004 .07' numOctaves='4' seed='17' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .15 0 0 0 0 .07 0 0 0 0 .02 1 .8 0 0 -.55'/></filter><filter id='d' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.0035 .09' numOctaves='4' seed='26' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .15 0 0 0 0 .07 0 0 0 0 .02 1 .8 0 0 -.55'/></filter></defs><rect width='720' height='560' fill='%236f4728'/><rect y='140' width='720' height='140' fill='%235f3b1f'/><rect y='280' width='720' height='140' fill='%2375492a'/><rect y='420' width='720' height='140' fill='%23663f22'/><rect width='720' height='140' filter='url(%23a)'/><rect y='140' width='720' height='140' filter='url(%23b)'/><rect y='280' width='720' height='140' filter='url(%23c)'/><rect y='420' width='720' height='140' filter='url(%23d)'/><g fill='%231d0c02' opacity='.7'><rect width='720' height='2'/><rect y='140' width='720' height='2'/><rect y='280' width='720' height='2'/><rect y='420' width='720' height='2'/><rect x='250' width='2' height='140'/><rect x='590' y='140' width='2' height='140'/><rect x='120' y='280' width='2' height='140'/><rect x='440' y='420' width='2' height='140'/></g><g fill='%23ffe2b0' opacity='.09'><rect y='2' width='720' height='1.5'/><rect y='142' width='720' height='1.5'/><rect y='282' width='720' height='1.5'/><rect y='422' width='720' height='1.5'/></g></svg>"); --floor-size: 720px 560px;
+  --light: radial-gradient(ellipse 90% 70% at 26% 10%, rgba(255,196,120,.22), rgba(255,196,120,0) 62%), radial-gradient(ellipse at 50% 42%, rgba(18,7,0,0) 48%, rgba(18,7,0,.55) 100%);
+  --on: #f6ead4; --on-muted: #e6d3b3; --on-line: rgba(246,234,212,.5);
+  --display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sign: linear-gradient(180deg, #c5352c, #a02019); --sign-ink: #fff8ea; --sign-edge: inset 0 0 0 1.5px rgba(255,240,215,.5), 0 2px 3px rgba(20,5,0,.45), 0 6px 14px rgba(20,5,0,.35);
+  --btn: linear-gradient(180deg, #bd342b, #9c2119); --btn-ink: #fff8ea; --btn-edge: 0 1px 2px rgba(20,5,0,.45);
+  --dish-ink: #4a3423; --speck: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='5' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .3 0 0 0 0 .19 0 0 0 0 .11 0 0 0 -3.6 1.45'/></filter><rect width='140' height='140' filter='url(%23n)'/></svg>");
+  --plate: 0 1px 1px rgba(30,12,0,.55), 4px 8px 12px rgba(30,12,0,.45);
+}
+[data-theme="chalet"] #boardBox::before { top: -18px; right: -18px; bottom: -18px; left: -18px; border-radius: 2px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.13) 0 1px, rgba(255,255,255,0) 1px 3px),
+    repeating-linear-gradient(90deg, rgba(60,20,10,.07) 0 1px, rgba(60,20,10,0) 1px 3px),
+    repeating-linear-gradient(90deg, rgba(166,30,26,.58) 0 21px, rgba(166,30,26,0) 21px 42px),
+    repeating-linear-gradient(0deg, rgba(166,30,26,.58) 0 21px, rgba(166,30,26,0) 21px 42px),
+    #f6efe0;
+  background-position: center;
+  box-shadow: 0 1px 2px rgba(25,10,0,.55), 5px 14px 28px rgba(25,10,0,.5); }
+@media (max-width: 520px) { [data-theme="chalet"] #boardBox::before { top: -16px; right: -16px; bottom: -16px; left: -16px; border-radius: 0; } }
+[data-theme="chalet"] .dish { top: 2%; left: 2%; width: 96%; height: 96%; border-radius: 50%;
+  background:
+    var(--speck),
+    linear-gradient(140deg, rgba(255,255,255,.6) 6%, rgba(255,255,255,0) 36%, rgba(70,40,15,0) 64%, rgba(70,40,15,.24) 96%),
+    radial-gradient(closest-side, #f5eddc 0, #f2e8d5 56%, #e6d9c0 66%, #d6c6a8 70%, #f8f1e2 73.5%, #f6eedc 90%, #ebdfc7 94.5%, #b48e62 97%, #8d653e 100%);
+  background-size: 140px 140px, 100% 100%, 100% 100%;
+  box-shadow: var(--plate); }
+[data-theme="chalet"] .cell.can { cursor: pointer; }
+[data-theme="chalet"] .cell.can .dish { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--ok), 0 0 0 9px var(--ok-soft), var(--plate); }
+[data-theme="chalet"] .cell.can:hover .dish { transform: translateY(-2px); }
+[data-theme="chalet"] .cell.sel .dish { box-shadow: 0 0 0 2px #fff, 0 0 0 6px var(--ok), 0 0 16px 9px var(--ok-soft), var(--plate); }
+[data-theme="chalet"] .cell.tgt .dish { box-shadow: 0 0 0 9px var(--ok-soft), var(--plate); }
+[data-theme="chalet"] .cell.tgt .dish::after { content: ""; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; border-radius: 50%; border: 3px dashed #fff; }
+[data-theme="chalet"] .cell.tgt:hover .dish { transform: translateY(-2px); }
+[data-theme="chalet"] .cell.void .dish { box-shadow: 0 0 0 4px var(--win), 0 0 24px 10px var(--win-soft), var(--plate); }
+[data-theme="chalet"] .cell .count { color: #38230f; font-weight: 700; background: radial-gradient(circle at 34% 28%, #edd5ab, #cfa96f 68%, #a9804a); box-shadow: 0 0 0 1px rgba(90,55,20,.65), inset 0 0 0 2px rgba(255,240,210,.32), 1px 3px 5px rgba(25,10,0,.55); }
+[data-theme="chalet"] .cell.void .count { color: #38230f; }
+[data-theme="chalet"] .cell .coord { color: #fff8ea; background: rgba(58,30,12,.82); padding: 3px 7px; border-radius: 999px; }
+[data-theme="chalet"] .stones i, [data-theme="chalet"] #fly i { border: 0; border-radius: var(--br, 50%);
+  background:
+    var(--speck),
+    radial-gradient(ellipse 58% 46% at 35% 27%, rgba(255,255,255,.42), rgba(255,255,255,0) 74%),
+    radial-gradient(circle at 42% 36%, var(--pc) 34%, var(--pd) 100%);
+  background-size: 90px 90px, 100% 100%, 100% 100%;
+  box-shadow: 1px 2px 2.5px rgba(35,15,0,.55), inset -1px -2px 3px rgba(0,0,0,.2); }
+[data-theme="chalet"] .k0 { --pc: #9b9ea2; --pd: #6d7176; --br: 58% 42% 53% 47% / 48% 58% 42% 52%; --y: .94; }
+[data-theme="chalet"] .k1 { --pc: #777c83; --pd: #4d5259; --br: 44% 56% 42% 58% / 58% 44% 56% 42%; --y: .82; }
+[data-theme="chalet"] .k2 { --pc: #c5b8a1; --pd: #93856d; --br: 55% 45% 62% 38% / 44% 54% 46% 56%; --y: .9; }
+[data-theme="chalet"] .k3 { --pc: #5f636a; --pd: #393c42; --br: 50% 50% 42% 58% / 62% 42% 58% 38%; --y: .86; }
+[data-theme="chalet"] .k4 { --pc: #e0dcd2; --pd: #a9a497; --br: 40% 60% 52% 48% / 54% 46% 54% 46%; --y: .92; }
+[data-theme="chalet"] .k5 { --pc: #a88d79; --pd: #745e4d; --br: 60% 40% 46% 54% / 46% 54% 44% 56%; --y: .8; }
+[data-theme="chalet"] .k6 { --pc: #878d8b; --pd: #585e5c; --br: 49% 51% 53% 47% / 53% 49% 51% 47%; --y: .93; }
+
+/* Palace: star-and-cross tile work as in the old courtyards, each cell a star tile with a lapis dish,
+   cut crystals for stones. The stars touch at their points, so the board itself is the tile pattern. */
+:root[data-theme="palace"] {
+  color-scheme: light;
+  --bg: #f4ecd8; --card: #fdf8ec; --ink: #152454; --muted: #5f6a8c; --line: #cfb26a;
+  --a: #1f58c7; --b: #c2452a; --ok: #14b47c; --ok-soft: rgba(60,255,180,.5); --ok-tint: rgba(18,181,126,.12);
+  --win: #f2bc3c; --win-soft: rgba(255,208,96,.65);
+  --shadow: inset 0 0 0 3px #fdf8ec, inset 0 0 0 4px rgba(201,162,74,.5), 0 12px 28px rgba(0,5,30,.5);
+  --table: #091330; --floor: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='112' height='112' viewBox='0 0 200 200'><defs><polygon id='s' points='100,0 129.29,29.29 170.71,29.29 170.71,70.71 200,100 170.71,129.29 170.71,170.71 129.29,170.71 100,200 70.71,170.71 29.29,170.71 29.29,129.29 0,100 29.29,70.71 29.29,29.29 70.71,29.29'/><path id='q' d='M0-18 18 0 0 18-18 0Z'/></defs><rect width='200' height='200' fill='%23091330'/><use href='%23s' fill='%230e1d4c' stroke='%23c9a24a' stroke-opacity='.5' stroke-width='2.2'/><use href='%23s' fill='%230b173d' stroke='%232aa9ad' stroke-opacity='.45' stroke-width='2.4' transform='translate(100 100) rotate(22.5) scale(.62) translate(-100 -100)'/><use href='%23s' fill='none' stroke='%23c9a24a' stroke-opacity='.42' stroke-width='5' transform='translate(100 100) scale(.3) translate(-100 -100)'/><g fill='%230f2355' stroke='%23c9a24a' stroke-opacity='.45' stroke-width='2'><use href='%23q'/><use href='%23q' x='200'/><use href='%23q' y='200'/><use href='%23q' x='200' y='200'/></g></svg>"); --floor-size: 112px 112px;
+  --light: radial-gradient(ellipse 80% 60% at 50% -6%, rgba(255,205,130,.28), rgba(255,205,130,0) 64%), radial-gradient(ellipse at 50% 46%, rgba(2,6,24,0) 44%, rgba(2,6,24,.62) 100%);
+  --on: #f7ecd0; --on-muted: #dccda3; --on-line: rgba(233,207,130,.6);
+  --display: "Palatino Linotype", Palatino, "Book Antiqua", "Iowan Old Style", Georgia, serif;
+  --sign: linear-gradient(180deg, #2a51b2, #14296e); --sign-ink: #fdf3d6; --sign-edge: inset 0 0 0 1.5px #e3c676, 0 0 0 1px #7d5d1c, 0 6px 16px rgba(0,5,30,.5);
+  --btn: linear-gradient(180deg, #f3dc98, #cda64d 60%, #b28c37); --btn-ink: #18214e; --btn-edge: inset 0 1px 0 rgba(255,255,255,.55), 0 1px 2px rgba(0,5,30,.5);
+  --dish-ink: #f6e3a1; --tile: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fbeeb5'/><stop offset='.45' stop-color='%23cfa64c'/><stop offset='1' stop-color='%2385611e'/></linearGradient><radialGradient id='t' cx='.5' cy='.5' r='.72'><stop offset='.5' stop-color='%232bb5af'/><stop offset='1' stop-color='%230e7c86'/></radialGradient><radialGradient id='l' cx='.5' cy='.42' r='.62'><stop offset='0' stop-color='%23274fa8'/><stop offset='.7' stop-color='%23142c6e'/><stop offset='1' stop-color='%230a1846'/></radialGradient><linearGradient id='i' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23fffbf1'/><stop offset='1' stop-color='%23e8dcc2'/></linearGradient><polygon id='s' points='100,0 129.29,29.29 170.71,29.29 170.71,70.71 200,100 170.71,129.29 170.71,170.71 129.29,170.71 100,200 70.71,170.71 29.29,170.71 29.29,129.29 0,100 29.29,70.71 29.29,29.29 70.71,29.29'/><path id='k' d='M100 13.5 109.5 27 100 35 90.5 27Z'/><path id='q' d='M0-17 17 0 0 17-17 0Z'/><path id='h' d='M33 0Q58 11 85 0Z'/></defs><rect width='200' height='200' fill='url(%23t)'/><g fill='%230c3f73' stroke='url(%23g)' stroke-width='1.5'><use href='%23q'/><use href='%23q' x='200'/><use href='%23q' y='200'/><use href='%23q' x='200' y='200'/></g><g fill='%23f6e3a1'><circle r='3.4'/><circle cx='200' r='3.4'/><circle cy='200' r='3.4'/><circle cx='200' cy='200' r='3.4'/></g><g fill='%230a5c6e' stroke='%23c8f3ea' stroke-opacity='.55' stroke-width='.9'><use href='%23h'/><use href='%23h' transform='translate(200 0) scale(-1 1)'/><use href='%23h' transform='translate(0 200) scale(1 -1)'/><use href='%23h' transform='translate(200 200) scale(-1 -1)'/><use href='%23h' transform='rotate(90) scale(1 -1)'/><use href='%23h' transform='translate(0 200) rotate(-90)'/><use href='%23h' transform='translate(200 0) rotate(90)'/><use href='%23h' transform='translate(200 200) rotate(-90) scale(1 -1)'/></g><use href='%23s' fill='url(%23g)'/><use href='%23s' fill='url(%23i)' transform='translate(100 100) scale(.953) translate(-100 -100)'/><use href='%23s' fill='none' stroke='%231c3f96' stroke-width='1.3' transform='translate(100 100) scale(.885) translate(-100 -100)'/><g fill='%23149aa0'><use href='%23k'/><use href='%23k' transform='rotate(90 100 100)'/><use href='%23k' transform='rotate(180 100 100)'/><use href='%23k' transform='rotate(270 100 100)'/></g><g fill='%231c3f96'><use href='%23k' transform='rotate(45 100 100)'/><use href='%23k' transform='rotate(135 100 100)'/><use href='%23k' transform='rotate(225 100 100)'/><use href='%23k' transform='rotate(315 100 100)'/></g><circle cx='100' cy='100' r='67.5' fill='none' stroke='%23149aa0' stroke-width='1.4'/><circle cx='100' cy='100' r='64' fill='url(%23g)'/><circle cx='100' cy='100' r='61.2' fill='url(%23l)'/><circle cx='100' cy='100' r='57' fill='none' stroke='%23e9cf82' stroke-opacity='.5' stroke-width='.9'/><g fill='none' stroke='%23e9cf82' stroke-opacity='.2' stroke-width='1.9'><use href='%23s' transform='translate(100 100) scale(.52) translate(-100 -100)'/><use href='%23s' transform='translate(100 100) rotate(22.5) scale(.52) translate(-100 -100)'/></g></svg>");
+}
+[data-theme="palace"] #board { gap: 0; }
+[data-theme="palace"] #boardBox::before { top: -13px; right: -13px; bottom: -13px; left: -13px; border-radius: 3px;
+  background: linear-gradient(135deg, #fbeeb5, #c9a24a 35%, #8c6a22 60%, #e9cf82);
+  box-shadow: inset 0 0 0 2.5px rgba(255,244,200,.0), inset 0 0 0 3px #7d5d1c, inset 0 0 0 10px #14296e, 0 0 0 1px #5d4412, 0 18px 36px rgba(0,3,22,.6); }
+[data-theme="palace"] .cell { background: var(--tile) center / 100% 100% no-repeat; }
+[data-theme="palace"] .cell.can, [data-theme="palace"] .cell.sel, [data-theme="palace"] .cell.tgt, [data-theme="palace"] .cell.void { background: var(--tile) center / 100% 100% no-repeat; }
+[data-theme="palace"] .cell.can, [data-theme="palace"] .cell.sel, [data-theme="palace"] .cell.tgt { cursor: pointer; }
+[data-theme="palace"] .dish { top: 0; left: 0; width: 100%; height: 100%; }
+[data-theme="palace"] .dish::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; clip-path: polygon(evenodd, 50% 0, 64.64% 14.64%, 85.36% 14.64%, 85.36% 35.36%, 100% 50%, 85.36% 64.64%, 85.36% 85.36%, 64.64% 85.36%, 50% 100%, 35.36% 85.36%, 14.64% 85.36%, 14.64% 64.64%, 0 50%, 14.64% 35.36%, 14.64% 14.64%, 35.36% 14.64%, 50% 0, 50% 6%, 50% 6%, 62.89% 18.89%, 81.11% 18.89%, 81.11% 37.11%, 94% 50%, 81.11% 62.89%, 81.11% 81.11%, 62.89% 81.11%, 50% 94%, 37.11% 81.11%, 18.89% 81.11%, 18.89% 62.89%, 6% 50%, 18.89% 37.11%, 18.89% 18.89%, 37.11% 18.89%, 50% 6%); background: linear-gradient(135deg, #b9ffe2, #2fe3a0 30%, #0fae78 70%, #6ff5c0); opacity: 0; transition: opacity .15s; }
+[data-theme="palace"] .dish::after { content: ""; position: absolute; top: 18%; left: 18%; width: 64%; height: 64%; border-radius: 50%; transition: box-shadow .15s; }
+[data-theme="palace"] .cell .stones { left: 21.5%; top: 21.5%; width: 57%; height: 57%; }
+[data-theme="palace"] .cell.can .dish::before { opacity: .92; }
+[data-theme="palace"] .cell.can:hover .dish::after { box-shadow: inset 0 0 0 3px var(--ok), inset 0 0 22px var(--ok-soft); }
+[data-theme="palace"] .cell.sel .dish::before { opacity: 1; }
+[data-theme="palace"] .cell.sel .dish::after { box-shadow: inset 0 0 0 4px var(--ok), inset 0 0 26px 4px var(--ok-soft); }
+[data-theme="palace"] .cell.tgt .dish::before { opacity: .6; }
+[data-theme="palace"] .cell.tgt .dish::after { border: 3px dashed #fff; box-shadow: inset 0 0 22px var(--ok-soft), 0 0 10px var(--ok-soft); }
+[data-theme="palace"] .cell.tgt:hover .dish::before { opacity: .92; }
+[data-theme="palace"] .cell.void .dish::before { opacity: 1; background: #fff3c4; }
+[data-theme="palace"] .cell.void .dish::after { box-shadow: inset 0 0 0 3px var(--win), inset 0 0 34px 8px var(--win-soft), 0 0 26px 6px var(--win-soft); }
+[data-theme="palace"] .cell .count { color: #fdf3d6; font-weight: 700; background: radial-gradient(circle at 38% 30%, #3159b8, #142a70 76%); box-shadow: 0 0 0 2px #e3c676, 0 0 0 3px #7d5d1c, 0 3px 6px rgba(0,3,20,.6); }
+[data-theme="palace"] .cell.void .count { color: #fdf3d6; }
+[data-theme="palace"] .cell .coord { color: #fdf6de; text-shadow: 0 1px 2px rgba(0,25,45,.9); }
+[data-theme="palace"] .stones i, [data-theme="palace"] #fly i { border: 0; border-radius: 0; clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%);
+  background: conic-gradient(from -22.5deg, var(--f2) 0deg 45deg, var(--f4) 45deg 90deg, var(--f3) 90deg 135deg, var(--f5) 135deg 180deg, var(--f4) 180deg 225deg, var(--f3) 225deg 270deg, var(--f2) 270deg 315deg, var(--f1) 315deg 360deg); }
+[data-theme="palace"] .stones i::before, [data-theme="palace"] #fly i::before { content: ""; position: absolute; top: 25%; left: 25%; width: 50%; height: 50%; clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%); background: linear-gradient(135deg, #fff 8%, var(--f2) 48%, var(--f3)); }
+[data-theme="palace"] .stones i::after, [data-theme="palace"] #fly i::after { content: ""; position: absolute; top: 9%; left: 13%; width: 32%; height: 32%; background: #fff; clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); opacity: .7; }
+[data-theme="palace"] .stones i.c1, [data-theme="palace"] #fly i.c1 { clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
+  background: conic-gradient(var(--f2) 0deg 60deg, var(--f4) 60deg 120deg, var(--f5) 120deg 180deg, var(--f4) 180deg 240deg, var(--f3) 240deg 300deg, var(--f1) 300deg 360deg); }
+[data-theme="palace"] .stones i.c1::before, [data-theme="palace"] #fly i.c1::before { clip-path: polygon(50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%); }
+[data-theme="palace"] .stones i.c2, [data-theme="palace"] #fly i.c2 { clip-path: polygon(50% 0, 75% 6.7%, 93.3% 25%, 100% 50%, 93.3% 75%, 75% 93.3%, 50% 100%, 25% 93.3%, 6.7% 75%, 0 50%, 6.7% 25%, 25% 6.7%);
+  background: conic-gradient(var(--f2) 0deg 30deg, var(--f4) 30deg 60deg, var(--f3) 60deg 90deg, var(--f5) 90deg 120deg, var(--f4) 120deg 150deg, var(--f5) 150deg 180deg, var(--f3) 180deg 210deg, var(--f4) 210deg 240deg, var(--f2) 240deg 270deg, var(--f3) 270deg 300deg, var(--f1) 300deg 330deg, var(--f3) 330deg 360deg); }
+[data-theme="palace"] .stones i.c2::before, [data-theme="palace"] #fly i.c2::before { clip-path: polygon(50% 0, 75% 6.7%, 93.3% 25%, 100% 50%, 93.3% 75%, 75% 93.3%, 50% 100%, 25% 93.3%, 6.7% 75%, 0 50%, 6.7% 25%, 25% 6.7%); }
+[data-theme="palace"] .k0 { --f1: #ffffff; --f2: #e9f7ff; --f3: #bfe2fb; --f4: #8fc4ee; --f5: #5f9ad3; }
+[data-theme="palace"] .k1 { --f1: #ffffff; --f2: #e0fcf7; --f3: #a9eee3; --f4: #66d3c8; --f5: #36a8a1; }
+[data-theme="palace"] .k2 { --f1: #ffffff; --f2: #ffe9f0; --f3: #ffc4d6; --f4: #f597b4; --f5: #d56d91; }
+[data-theme="palace"] .k3 { --f1: #ffffff; --f2: #fff5d4; --f3: #ffe199; --f4: #f4c65f; --f5: #d19c37; }
+[data-theme="palace"] .k4 { --f1: #ffffff; --f2: #f1e9ff; --f3: #d6c4ff; --f4: #b198f0; --f5: #8768d1; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-theme="palace"] .stones i::after { animation: glint 8s var(--t, 0s) infinite; }
+  @keyframes glint { 0%, 84%, 100% { opacity: .55; transform: scale(.85); } 91% { opacity: 1; transform: scale(1.9) rotate(45deg); } }
+}
+
 /* ---------- phones ---------- */
 @media (max-width: 520px) {
   h1 { font-size: 22px; padding: 6px 11px 7px; border-radius: 11px; }
@@ -259,6 +410,15 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
         <select id="selP" data-ta="stonesPer" aria-label="Stones per cell"></select>
         <input type="number" id="devP" min="1" max="99" step="1" data-ta="stonesPer" aria-label="Stones per cell" hidden>
       </div>
+    </div>
+    <div class="row">
+      <span class="lab" data-t="theme">Environment</span>
+      <div class="seg" data-key="theme">
+        <label><input type="radio" name="theme" value="plain"><span data-t="thPlain">Classic</span></label>
+        <label><input type="radio" name="theme" value="chalet"><span data-t="thChalet">Chalet</span></label>
+        <label><input type="radio" name="theme" value="palace"><span data-t="thPalace">Palace</span></label>
+      </div>
+      <p class="hint" id="themeNet" data-t="themeNet" hidden>Your opponent sees the same one.</p>
     </div>
     <div class="row foot">
       <span>
@@ -703,7 +863,7 @@ const Entropy = (() => {
   /* ---------- settings ---------- */
   const KEY = 'entropy.settings.v1';
   const S = Object.assign({ mode: 'cpu', level: 'beginner', first: 'you', n: 2, p: 5, dev: false, hints: false,
-    lang: /^fr/i.test(navigator.language || '') ? 'fr' : 'en', code: '', rec: '', peer: false, chances: false }, load());
+    lang: /^fr/i.test(navigator.language || '') ? 'fr' : 'en', code: '', rec: '', peer: false, chances: false, theme: 'plain' }, load());
   // The game used to open on 3 x 3. Settings saved in those days move to the new 2 x 2 start once;
   // a board chosen after that is remembered as usual.
   if (!S.start2) { S.n = 2; S.start2 = true; }
@@ -720,6 +880,34 @@ const Entropy = (() => {
     if (!['random', 'beginner', 'advanced', 'expert'].includes(S.level)) S.level = 'beginner';
     if (!['you', 'cpu'].includes(S.first)) S.first = 'you';
     if (!['en', 'fr'].includes(S.lang)) S.lang = 'en';
+    if (!THEMES[S.theme]) S.theme = 'plain';
+  }
+
+  /* ---------- environments ----------
+     "plain" is the board as it always was. An environment gives the page another dress (all of it in the
+     style sheet, under [data-theme]) and lays the stones out in the round, in a dish per cell.
+       kinds   how many sorts of stone the style sheet knows (classes k0, k1, …)
+       cuts    how many shapes (classes c0, c1, …), 0 if the sort decides the shape
+       turn    a stone may lie at any angle (0) or only at multiples of this many degrees
+       loose   how far a stone may lie from its place, as a share of its size: a heap, not a pattern
+       small   how much smaller than the largest a stone may be
+       dark    the page is dark: the rain of a lost game is drawn light
+     Online, the guest's page takes the host's environment (it travels with the game). */
+  const THEMES = {
+    plain: { round: false },
+    chalet: { round: true, kinds: 7, cuts: 0, turn: 0, loose: 0.1, small: 0.14, dark: true },
+    palace: { round: true, kinds: 5, cuts: 3, turn: 22.5, loose: 0, small: 0.08, dark: true }
+  };
+  function applyTheme() {
+    const root = document.documentElement;
+    if (S.theme === 'plain') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.theme);
+    if (G && cells.length) { cells.forEach(c => { c.n = -1; }); render(); }
+  }
+  function hostTheme(t) {                           // the guest's page dresses as the host's
+    if (!THEMES[t] || t === S.theme) return;
+    S.theme = t;
+    try { localStorage.setItem('entropy.guest.theme', t); } catch (e) { /* private window */ }
+    applyTheme();
   }
 
   /* ---------- English / French ---------- */
@@ -746,6 +934,7 @@ const Entropy = (() => {
       computer: 'Computer', random: 'Random', beginner: 'Beginner', advanced: 'Advanced', expert: 'Expert',
       first: 'First number named by', you: 'You', theCpu: 'Computer', firstHint: 'Switches at every game.',
       board: 'Board', stonesPer: 'Stones per cell', newGame: 'New game', dev: "Developer's mode", verdicts: 'Show solver verdicts',
+      theme: 'Environment', thPlain: 'Classic', thChalet: 'Chalet', thPalace: 'Palace', themeNet: 'Your opponent sees the same one.',
       again: 'Play again', moves: 'Moves', rules: 'Rules', setup: 'Game setup', numbers: 'Number of stones to move', size: 'Board size n',
       chances: 'Chances of winning', chancesHow: 'An estimate from the position on the board, for two evenly matched players.', pct: v => v + '%',
       chatWrite: 'Write a message…', chatSend: 'Send', chatNone: 'Messages you receive appear here.',
@@ -803,6 +992,7 @@ const Entropy = (() => {
       computer: 'Ordinateur', random: 'Aléatoire', beginner: 'Débutant', advanced: 'Avancé', expert: 'Expert',
       first: 'Premier nombre annoncé par', you: 'Vous', theCpu: 'L\u2019ordinateur', firstHint: 'Alterne à chaque partie.',
       board: 'Plateau', stonesPer: 'Pierres par case', newGame: 'Nouvelle partie', dev: 'Mode développeur', verdicts: 'Afficher les verdicts du solveur',
+      theme: 'Décor', thPlain: 'Classique', thChalet: 'Chalet', thPalace: 'Palais', themeNet: 'Votre adversaire voit le même.',
       again: 'Rejouer', moves: 'Coups', rules: 'Règles', setup: 'Réglages de la partie', numbers: 'Nombre de pierres à déplacer', size: 'Taille n du plateau',
       chances: 'Chances de gagner', chancesHow: 'Une estimation d’après la position sur le plateau, pour deux joueurs de même force.', pct: v => v + ' %',
       chatWrite: 'Écrire un message…', chatSend: 'Envoyer', chatNone: 'Les messages reçus s’affichent ici.',
@@ -862,7 +1052,7 @@ const Entropy = (() => {
     const cpu = S.mode === 'cpu', host = S.mode === 'net' && !GUEST, lim = limits();
     $('rowLevel').hidden = !cpu; $('rowFirst').hidden = !(cpu || host);
     $('firstOther').textContent = host ? L.opp : L.theCpu;
-    $('rowNet').hidden = !host;
+    $('rowNet').hidden = !host; $('themeNet').hidden = !host;
     const online = S.mode === 'net';               // the chat takes the place of the tagline in online games
     $('chat').hidden = !online; $('tagline').hidden = online; $('chatLog').hidden = !online;
     if (host) {
@@ -913,7 +1103,7 @@ const Entropy = (() => {
   })();
 
   /* ---------- game state ---------- */
-  let G = null, gen = 0, geo = null, solvable = true, score = [0, 0], cells = [], disc = 20;
+  let G = null, gen = 0, geo = null, solvable = true, score = [0, 0], cells = [], disc = 20, carry = [];
 
   function newGame(keepFirst, swap) {
     if (S.mode === 'net') { netNew(S.first === 'cpu' ? 1 : 0, [0, 0]); return; }   // online: a new series, both sides
@@ -1021,7 +1211,8 @@ const Entropy = (() => {
   // The game so far: who named first, then per turn the number and the two cells, e.g. "3ab2cd1".
   function record() {
     return { v: 1, r: net.role, k: net.k, n: G.n, p: G.p, f: G.first, sc: net.sc,
-      a: G.log.map(x => x.m + CH[x.s] + CH[x.t]).join('') + (G.phase === 'move' ? G.m : ''), e: chat.epoch };
+      a: G.log.map(x => x.m + CH[x.s] + CH[x.t]).join('') + (G.phase === 'move' ? G.m : ''), e: chat.epoch,
+      t: GUEST ? undefined : S.theme };
   }
   // Plays a record through the rules; null if anything in it is not a legal game.
   function replay(rec) {
@@ -1115,6 +1306,7 @@ const Entropy = (() => {
     const st = replay(rec);
     if (!st) return;
     chatEpoch(rec.e);                                              // the other side knows of a later "New game": messages wiped here too
+    if (GUEST && rec.r === 0) hostTheme(rec.t);
     if (G.busy || net.applying) { net.pending = rec; return; }     // looked at again once the stones have landed
     const have = net.k ? record() : null;
     let take = false, grows = false;
@@ -1367,12 +1559,13 @@ const Entropy = (() => {
     for (let i = 0; i < n * n; i++) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'cell';
-      b.innerHTML = '<span class="count"></span><span class="coord"></span><span class="stones"></span>';
+      b.innerHTML = '<span class="dish"></span><span class="count"></span><span class="coord"></span><span class="stones"></span>';
       b.addEventListener('click', () => clickCell(i));
       el.appendChild(b);
-      cells.push({ el: b, count: b.children[0], coord: b.children[1], stones: b.children[2], n: -1 });
-      b.children[1].textContent = n <= 6 ? coord(i) : '';
+      cells.push({ el: b, count: b.children[1], coord: b.children[2], stones: b.children[3], n: -1, looks: [] });
+      b.children[2].textContent = n <= 6 ? coord(i) : '';
     }
+    carry = [];
     $('fly').textContent = '';
     fx.stop();
   }
@@ -1384,6 +1577,74 @@ const Entropy = (() => {
       if (best >= Math.max(w, h) / (k + 1)) break;
     }
     return best;
+  }
+  /* Stones in the round (the environments). pack(c) gives the places of c stones in a dish of radius 1 and
+     how large they can be: rings of equal discs, spread evenly, then left to push one another apart inside
+     the circle while they grow. The places are listed from the middle outwards, each ring in an order
+     that keeps it balanced while it fills. Worked out once for each c. */
+  const RINGS = [0, [1], [2], [3], [4], [5], [1, 5], [1, 6], [1, 7], [1, 8], [2, 8], [3, 8], [3, 9], [4, 9], [4, 10], [5, 10],
+    [1, 5, 10], [1, 6, 10], [1, 6, 11], [1, 6, 12], [1, 7, 12], [1, 7, 13], [2, 8, 12], [2, 8, 13], [3, 8, 13]];
+  const packs = {};
+  function pack(c) {
+    if (packs[c]) return packs[c];
+    let rings = RINGS[c];
+    if (!rings) { rings = [1]; for (let left = c - 1, j = 1; left > 0; j++) { const n = Math.min(left, 6 * j); rings.push(n); left -= n; } }
+    const P = [], off = rings[0] === 1 ? 0 : 0.6, last = rings.length - 1 + off;
+    rings.forEach((n, j) => {
+      const r = last ? 0.85 * (j + off) / last : 0;
+      for (let q = 0; q < n; q++) { const a = (q + (j % 2) / 2) * 2 * Math.PI / n - Math.PI / 2; P.push([r * Math.cos(a), r * Math.sin(a)]); }
+    });
+    const F = P.map(() => [0, 0]);
+    const settle = d => {                           // true once no two discs of size d overlap and none sticks out
+      for (let it = 0; it < 500; it++) {
+        let worst = 0;
+        for (const f of F) f[0] = f[1] = 0;
+        for (let i = 0; i < c; i++) for (let j = i + 1; j < c; j++) {
+          const dx = P[j][0] - P[i][0], dy = P[j][1] - P[i][1], l = Math.hypot(dx, dy) || 1e-6;
+          if (l >= d) continue;
+          const u = (d - l) / l * 0.3;
+          worst = Math.max(worst, d - l);
+          F[i][0] -= dx * u; F[i][1] -= dy * u; F[j][0] += dx * u; F[j][1] += dy * u;
+        }
+        const lim = Math.max(0, 1 - d / 2);
+        P.forEach((q, i) => {
+          q[0] += F[i][0]; q[1] += F[i][1];
+          const r = Math.hypot(q[0], q[1]);
+          if (r > lim) { worst = Math.max(worst, r - lim); q[0] *= lim / (r || 1); q[1] *= lim / (r || 1); }
+        });
+        if (worst < d * 0.004) return true;
+      }
+      return false;
+    };
+    let d = 1.3 / (Math.sqrt(c) + 1.2), best = { d: d * 0.6, P: P.map(q => q.slice()) };
+    for (let n = 0; n < 300 && d <= 2 && settle(d); n++) { best = { d, P: P.map(q => q.slice()) }; d *= 1.012; }
+    const at = [];
+    let base = 0;
+    for (const n of rings) {
+      const bits = Math.max(1, Math.ceil(Math.log2(n)));
+      const rev = q => { let v = 0; for (let b = 0; b < bits; b++) if (q >> b & 1) v |= 1 << (bits - 1 - b); return v; };
+      Array.from({ length: n }, (_, q) => q).sort((a, b) => rev(a) - rev(b)).forEach(q => at.push(best.P[base + q]));
+      base += n;
+    }
+    return (packs[c] = { d: Math.min(best.d, 2), at });
+  }
+  const hash = n => { let x = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35); x ^= x >>> 16; return (x >>> 0) / 4294967296; };
+  // A stone keeps its looks (a number: sort, shape, angle, size) from cell to cell for the whole game.
+  const newLook = () => Math.floor(Math.random() * 1048576);
+  function looksOf(look, T) {
+    return { cls: 'k' + look % T.kinds + (T.cuts ? ' c' + (look >> 7) % T.cuts : ''),
+      turn: T.turn ? ((look >> 3) % 8) * T.turn : (look >> 3) % 360,
+      size: +(1 - ((look >> 12) % 100) / 100 * T.small).toFixed(3), wait: ((look >> 9) % 80) / 10 };
+  }
+  // Stone j of the k in cell i: where it lies in the dish (per cent of the stones box) and what it looks like.
+  // The k stones lie together in the middle, in the tightest figure for k; size is a stone's width in dish radii.
+  function stone(look, T, size, i, j, k) {
+    const o = looksOf(look, T), fig = pack(k), q = fig.at[j], near = Math.min(1, size / fig.d);
+    const a = T.loose ? hash(i * 7919 + k * 31 + 5) * 6.2832 : 0, co = Math.cos(a), si = Math.sin(a), amp = T.loose * size;
+    const x = (q[0] * co - q[1] * si) * near + (hash(i * 131 + j * 17 + 1) - 0.5) * amp;
+    const y = (q[0] * si + q[1] * co) * near + (hash(i * 137 + j * 19 + 2) - 0.5) * amp;
+    return '<i class="' + o.cls + '" style="left:' + (50 + 50 * x).toFixed(2) + '%;top:' + (50 + 50 * y).toFixed(2) + '%;--r:' + o.turn +
+      'deg;--s:' + o.size + ';--t:-' + o.wait + 's"></i>';
   }
   function render() {
     const two = G.cpu < 0, over = G.phase === 'over';
@@ -1410,8 +1671,14 @@ const Entropy = (() => {
     const pick = humanActs('move'), mv = pick ? Entropy.legalMoves(geo, G.board, G.m) : [];
     const side = cells[0].el.clientWidth || 150, w = side * 0.82, h = side * 0.60;   // the stones box, see .cell .stones
     const most = Math.max(2 * G.p, Math.max.apply(null, G.shown));
-    let d = Math.min(fit(w, h, most), 30, w / 3) * 0.999;
-    const plain = !(d >= 5);                       // too many stones to draw: show numbers only
+    const T = THEMES[S.theme];
+    let d, size = 0;
+    if (T.round) {                                 // an environment: a round dish that could hold the most stones, see pack()
+      const R = (cells[0].stones.clientWidth || side * 0.62) / 2;
+      d = most <= 60 ? Math.min(pack(most).d * R, R * 0.56, 34) * 0.999 : 0;
+      size = d / R;
+    } else d = Math.min(fit(w, h, most), 30, w / 3) * 0.999;
+    const plain = !(d >= (T.round ? 7 : 5));       // too many stones to draw: show numbers only
     if (plain) d = 5;
     disc = d;
     const el = $('board');
@@ -1423,7 +1690,9 @@ const Entropy = (() => {
       const k = G.shown[i];
       if (c.n !== k) {
         c.n = k; c.count.textContent = k;
-        if (!plain) c.stones.innerHTML = '<i></i>'.repeat(k);
+        while (c.looks.length > k) carry.push(c.looks.pop());          // stones that leave: the same ones land next door
+        while (c.looks.length < k) c.looks.push(carry.length ? carry.pop() : newLook());
+        if (!plain) c.stones.innerHTML = T.round ? c.looks.map((look, j) => stone(look, T, size, i, j, k)).join('') : '<i></i>'.repeat(k);
       }
       if (plain) { if (c.stones.firstChild) c.stones.textContent = ''; c.n = -2 - k; }
       let cls = 'cell', delta = '';
@@ -1436,6 +1705,7 @@ const Entropy = (() => {
       c.el.className = cls; c.el.dataset.delta = delta;
       c.el.setAttribute('aria-label', L.cell(coord(i), k));
     });
+    if (!G.busy) carry = [];
     drawArrow();
     // log
     const log = $('log');
@@ -1510,14 +1780,23 @@ const Entropy = (() => {
     if (reduced || !layer.animate || $('board').classList.contains('plain')) { await sleep(160); return; }
     const box = $('boardBox').getBoundingClientRect(), a = cells[s].stones.getBoundingClientRect(), b = cells[t].stones.getBoundingClientRect();
     const k = Math.min(m, 12), dx = b.left - a.left, dy = b.top - a.top, done = [];
+    const T = THEMES[S.theme], looks = carry.slice(-k).reverse();
     for (let i = 0; i < k; i++) {
       const el = document.createElement('i');
       el.style.width = el.style.height = disc + 'px';
       el.style.setProperty('--d', disc + 'px');
       el.style.left = (a.left - box.left + a.width / 2 - disc / 2 + (i - (k - 1) / 2) * disc * 0.7) + 'px';
       el.style.top = (a.top - box.top + a.height / 2 - disc / 2) + 'px';
+      let frames = [{ transform: 'translate(0,0)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px)' }];
+      if (T.round) {                                // an environment: the very stones that left, lifted over the table
+        const o = looksOf(looks[i] === undefined ? newLook() : looks[i], T), own = ' rotate(' + o.turn + 'deg) scale(';
+        el.className = o.cls;
+        frames = [{ transform: 'translate(0,0)' + own + o.size + ')' },
+          { transform: 'translate(' + dx / 2 + 'px,' + (dy / 2 - disc * 0.3) + 'px)' + own + (o.size * 1.22).toFixed(3) + ')' },
+          { transform: 'translate(' + dx + 'px,' + dy + 'px)' + own + o.size + ')' }];
+      }
       layer.appendChild(el);
-      const an = el.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px)' }],
+      const an = el.animate(frames,
         { duration: 430, delay: i * 70, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' });
       done.push(an.finished.catch(() => {}));
     }
@@ -1570,7 +1849,7 @@ const Entropy = (() => {
       if (reduced || !ctx) return;                           // no animation for people who asked for none
       kind = k; cv.hidden = false; resize();
       t0 = 0; due = 0; rockets = []; sparks = []; flashes = []; drops = []; clouds = [];
-      dark = !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      dark = !!THEMES[S.theme].dark || !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
       if (k === 'rain') {
         const band = Math.min(96, H * 0.14);
         for (let x = -40; x < W + 80; x += rnd(58, 100)) clouds.push({ x, y: band * rnd(0.18, 0.42), r: rnd(28, 46), sway: rnd(0, 6.28), back: Math.random() < 0.4 });
@@ -1685,6 +1964,7 @@ const Entropy = (() => {
   });
   for (const seg of document.querySelectorAll('.seg')) seg.addEventListener('change', e => {
     const key = seg.dataset.key, was = S.mode; S[key] = key === 'n' ? +e.target.value : e.target.value;
+    if (key === 'theme') { tidy(); save(); applyTheme(); if (G.net) netPublish(false); return; }   // another dress: the game goes on
     if (key === 'n') S.p = Math.min(S.p, limits().pMax);
     if (key === 'mode' && S.mode === 'net') { tidy(); save(); score = [0, 0]; netEnter(); syncControls(); return; }   // picks the online game up where it was
     if (key === 'mode' && was === 'net') netStop();
@@ -1792,13 +2072,16 @@ const Entropy = (() => {
     S.mode = 'net';
     document.querySelector('.rules').open = true;
     try { S.chances = localStorage.getItem('entropy.guest.chances') === '1'; } catch (e) { S.chances = false; }
+    let dress = ''; try { dress = localStorage.getItem('entropy.guest.theme') || ''; } catch (e) { dress = ''; }
+    S.theme = THEMES[dress] ? dress : 'plain';     // as the host had it last time; the game brings the current one
   }
   $('odds').open = !!S.chances;
+  applyTheme();
   applyLang();
   if (GUEST) guestEnter(); else if (S.mode === 'net') netEnter(); else newGame();
   syncControls();
   freshen();
-  window.entropyGame = { get state() { return G; }, get net() { return net; }, settings: S, restart: changed, fx, chat, freshen };
+  window.entropyGame = { get state() { return G; }, get net() { return net; }, settings: S, restart: changed, fx, chat, freshen, pack, dress: applyTheme };
 })();
 </script>
 </body>
