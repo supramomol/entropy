@@ -499,7 +499,7 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
     <div class="odds">
       <div class="oddsRow"><span class="pA"><span id="oddsN0"></span> <b id="oddsP0"></b></span><span class="pB"><b id="oddsP1"></b> <span id="oddsN1"></span></span></div>
       <div class="oddsBar" id="oddsBar" role="img"><span class="fill" id="oddsFill"></span><span class="knob" id="oddsKnob"></span></div>
-      <p class="hint" data-t="chancesHow">An estimate from the position on the board, for two evenly matched players.</p>
+      <p class="hint" data-t="chancesHow">An estimate from the position on the board, for two evenly matched players who overlook a move one time in ten.</p>
     </div>
   </details>
   <details open>
@@ -850,13 +850,50 @@ const Entropy = (() => {
     return served.analyseMoves(q.board, q.m);
   }
 
+  // Is the game already decided, whatever the two players do from here? 1: the player about to act cannot
+  // lose, -1: cannot win, 0: it still depends on the play. (m = 0: about to name a number.)
+  function forced(g, board, m) {
+    const E = g.E, es = g.es, et = g.et, b = Array.from(board), seen = new Map();
+    let budget = 20000;                              // far more than any board needs; beyond it, "depends"
+    const go = k => {
+      if (--budget < 0) return 0;
+      const key = b.join() + ':' + k;
+      let all = seen.get(key);
+      if (all !== undefined) return all;
+      all = 2;                                       // 2: nothing seen yet
+      if (!k) {                                      // every number that can be named, seen from the namer
+        let most = 0;
+        for (let e = 0; e < E; e++) { const s = b[es[e]]; if (b[et[e]] >= s && s > most) most = s; }
+        for (let q = 1; q <= MAXM && q <= most && all; q++) { const r = -go(q); all = all === 2 || all === r ? r : 0; }
+      } else {                                       // every move of k stones; the mover names next
+        for (let e = 0; e < E && all; e++) {
+          const s = b[es[e]];
+          if (s < k || b[et[e]] < s) continue;
+          let r = 1;
+          if (s > k) { b[es[e]] -= k; b[et[e]] += k; r = go(0); b[es[e]] += k; b[et[e]] -= k; }
+          all = all === 2 || all === r ? r : 0;
+        }
+      }
+      if (all === 2) all = 0;
+      seen.set(key, all);
+      return all;
+    };
+    return go(m);
+  }
+
   // Chances of winning. The game is finished many times over from the position given, by two players who
   // both play the way "Beginner" does: empty a cell when they can, otherwise avoid letting the other one
-  // do it, otherwise anything. The answer is the share of those games won by the player about to act
-  // (m = 0: about to name a number; m > 0: about to move m stones). The dice are seeded from the position,
-  // so one position always gives one answer, on every screen.
+  // do it, otherwise anything. People overlook things, so now and then (SLIP: one decision in ten, the
+  // same for both) a player sees none of that and names any number, or makes any move, that the rules
+  // allow. The answer is the share of those games won by the player about to act (m = 0: about to name a
+  // number; m > 0: about to move m stones). It is 0 or 1 only when nothing either player can do would
+  // change the result. The dice are seeded from the position, so one position always gives one answer,
+  // on every screen.
+  const SLIP = 0.1;
   function chances(g, board, m, games) {
     const N = g.N, E = g.E, es = g.es, et = g.et;
+    const sure = forced(g, board, m);
+    if (sure) return sure > 0 ? 1 : 0;
     let total = 0, seed = 2166136261 ^ m;
     for (let i = 0; i < N; i++) { total += board[i]; seed = Math.imul(seed ^ board[i], 16777619); }
     games = games || Math.max(300, Math.min(4000, Math.round(4.4e6 / (total * E))));   // fewer on very large boards
@@ -867,12 +904,15 @@ const Entropy = (() => {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
     const b = new Int32Array(N), pick = new Int32Array(E);
-    // The numbers that can be named on b without letting the other player empty a cell at once (bit k for k).
+    // The numbers that can be named on b without letting the other player empty a cell at once (bit k for k);
+    // top is the largest number that can be named at all.
+    let top = 0;
     const safe = () => {
       let most = 0, bad = 0;
       for (let e = 0; e < E; e++) { const s = b[es[e]]; if (b[et[e]] >= s) { if (s > most) most = s; if (s <= MAXM) bad |= 1 << s; } }
+      top = Math.min(most, MAXM);
       let ok = 0;
-      for (let k = 1; k <= MAXM && k <= most; k++) if (!(bad & (1 << k))) ok |= 1 << k;
+      for (let k = 1; k <= top; k++) if (!(bad & (1 << k))) ok |= 1 << k;
       return ok;
     };
     let won = 0;
@@ -882,14 +922,20 @@ const Entropy = (() => {
       for (;;) {
         if (!k) {                                    // name a number
           const ok = safe();
-          if (!ok) { me = !me; break; }              // every number hands the game over
-          do k = 1 + Math.floor(rnd() * MAXM); while (!(ok & (1 << k)));
+          if (!ok || rnd() < SLIP) k = 1 + Math.floor(rnd() * top);     // no safe number, or none looked for
+          else do k = 1 + Math.floor(rnd() * MAXM); while (!(ok & (1 << k)));
           me = !me;
         } else {                                     // move k stones
           let cnt = 0, win = false;
-          for (let e = 0; e < E; e++) { const s = b[es[e]]; if (s >= k && b[et[e]] >= s) { if (s === k) { win = true; break; } pick[cnt++] = e; } }
-          if (win) break;
+          for (let e = 0; e < E; e++) { const s = b[es[e]]; if (s >= k && b[et[e]] >= s) { if (s === k) win = true; pick[cnt++] = e; } }
           if (!cnt) { me = !me; break; }
+          if (rnd() < SLIP) {                        // sees nothing: any move the rules allow
+            const c = pick[Math.floor(rnd() * cnt)];
+            if (b[es[c]] === k) break;
+            b[es[c]] -= k; b[et[c]] += k; k = 0;
+            continue;
+          }
+          if (win) break;
           let left = cnt, done = false;              // moves are tried in random order until one leaves a safe number
           while (left && !done) {
             const j = Math.floor(rnd() * left), c = pick[j];
@@ -903,10 +949,10 @@ const Entropy = (() => {
       }
       if (me) won++;
     }
-    return won / games;
+    return Math.min(Math.max(won, 0.5), games - 0.5) / games;       // not decided yet: never quite 0 or 1
   }
 
-  return { MAXM, cfg, geometry, legalMoves, canMove, brain, serve, chances };
+  return { MAXM, cfg, geometry, legalMoves, canMove, brain, serve, chances, forced, SLIP };
 })();
 </script>
 
@@ -1011,7 +1057,7 @@ const Entropy = (() => {
       board: 'Board', stonesPer: 'Stones per cell', newGame: 'New game', dev: "Developer's mode", verdicts: 'Show solver verdicts',
       theme: 'Environment', thPlain: 'Classic', thChalet: 'Chalet', thPalace: 'Palace', thBeach: 'Beach', themeNet: 'Your opponent sees the same one.',
       again: 'Play again', moves: 'Moves', rules: 'Rules', setup: 'Game setup', numbers: 'Number of stones to move', size: 'Board size n',
-      chances: 'Chances of winning', chancesHow: 'An estimate from the position on the board, for two evenly matched players.', pct: v => v + '%',
+      chances: 'Chances of winning', chancesHow: 'An estimate from the position on the board, for two evenly matched players who overlook a move one time in ten.', pct: v => v + '%',
       chatWrite: 'Write a message…', chatSend: 'Send', chatNone: 'Messages you receive appear here.',
       chatTitle: 'Messages', chatEmpty: 'No messages yet.', says: n => n + ':',
       rule1: 'Every cell of the board starts with the same number of stones.',
@@ -1069,7 +1115,7 @@ const Entropy = (() => {
       board: 'Plateau', stonesPer: 'Pierres par case', newGame: 'Nouvelle partie', dev: 'Mode développeur', verdicts: 'Afficher les verdicts du solveur',
       theme: 'Décor', thPlain: 'Classique', thChalet: 'Chalet', thPalace: 'Palais', thBeach: 'Plage', themeNet: 'Votre adversaire voit le même.',
       again: 'Rejouer', moves: 'Coups', rules: 'Règles', setup: 'Réglages de la partie', numbers: 'Nombre de pierres à déplacer', size: 'Taille n du plateau',
-      chances: 'Chances de gagner', chancesHow: 'Une estimation d’après la position sur le plateau, pour deux joueurs de même force.', pct: v => v + ' %',
+      chances: 'Chances de gagner', chancesHow: 'Une estimation d’après la position sur le plateau, pour deux joueurs de même force à qui un coup échappe une fois sur dix.', pct: v => v + ' %',
       chatWrite: 'Écrire un message…', chatSend: 'Envoyer', chatNone: 'Les messages reçus s’affichent ici.',
       chatTitle: 'Messages', chatEmpty: 'Aucun message pour l’instant.', says: n => n + ' :',
       rule1: 'Au départ, chaque case du plateau contient le même nombre de pierres.',
