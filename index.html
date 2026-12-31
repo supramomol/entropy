@@ -166,8 +166,8 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
    Everything above is the classic look and stays as it is. An environment (THEMES in the script) puts
    data-theme on the page: its own colours, a table under the board, a dish in every cell (.dish) and
    stones that the script lays out in the round. What the environments share comes first, then one
-   block for each. The pictures (wood, tiles) are small drawings written out in the style sheet. */
-.dish { display: none; }
+   block for each. The pictures (wood, tiles, water, shells) are small drawings written out in the style sheet. */
+.dish, #lines { display: none; }
 [data-theme] body { background-color: var(--table); background-image: var(--floor); background-size: var(--floor-size); }
 [data-theme] body::before { content: ""; position: fixed; z-index: -1; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: var(--light); }
 [data-theme] h1 { font-family: var(--display); color: var(--sign-ink); background: var(--sign); box-shadow: var(--sign-edge); }
@@ -313,6 +313,70 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
   @keyframes glint { 0%, 84%, 100% { opacity: .55; transform: scale(.85); } 91% { opacity: 1; transform: scale(1.9) rotate(45deg); } }
 }
 
+/* Beach: turquoise water that stops just above the board (the script keeps --shore at the top of the
+   board), the grid drawn with a stick in the wet sand, shells for stones, palms leaning in from the sides. */
+:root[data-theme="beach"] {
+  color-scheme: light;
+  --bg: #f6ecd2; --card: #fffdf6; --ink: #143f49; --muted: #5c7c82; --line: #e4d5b1;
+  --a: #1466c2; --b: #d2512f; --ok: #0e9c7a; --ok-soft: rgba(14,156,122,.45); --ok-tint: rgba(14,156,122,.12);
+  --win: #f0a91a; --win-soft: rgba(255,196,60,.7);
+  --shadow: 0 1px 2px rgba(70,45,10,.3), 0 10px 22px rgba(70,45,10,.22);
+  --table: #ead8ae; --shore: 250px;
+  --light: radial-gradient(ellipse 80% 55% at 14% 0, rgba(255,252,224,.42), rgba(255,252,224,0) 62%);
+  --on: #fff; --on-muted: #f4fffc; --on-line: rgba(255,255,255,.75);
+  --display: "Avenir Next", Avenir, Optima, Candara, "Gill Sans", "Segoe UI", sans-serif;
+  --sign: linear-gradient(180deg, #ff8a69, #e9583d); --sign-ink: #fffaf0; --sign-edge: inset 0 0 0 1.5px rgba(255,236,214,.6), 0 2px 3px rgba(0,55,70,.35), 0 6px 14px rgba(0,55,70,.28);
+  --btn: linear-gradient(180deg, #17a6a8, #0d7e87); --btn-ink: #fff; --btn-edge: inset 0 1px 0 rgba(255,255,255,.3), 0 1px 2px rgba(0,50,60,.45);
+  --dish-ink: #5b3f1e; --sand: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='c' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.013 .03' numOctaves='2' seed='8' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .34 0 0 0 0 .14 .9 0 0 0 -.36'/></filter><filter id='a' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .42 0 0 0 0 .27 0 0 0 0 .1 0 0 0 -2.6 1.02'/></filter><filter id='l' x='0' y='0' width='100%' height='100%'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='11' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 .97 0 0 0 0 .88 0 0 0 2.2 -1.26'/></filter><rect width='260' height='260' filter='url(%23c)'/><rect width='260' height='260' filter='url(%23a)'/><rect width='260' height='260' filter='url(%23l)'/></svg>"); --palm: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 480 480'><defs><filter id='b' x='-20%' y='-20%' width='140%' height='140%'><feColorMatrix values='0 0 0 0 .2 0 0 0 0 .14 0 0 0 0 .04 0 0 0 .3 0'/><feGaussianBlur stdDeviation='5'/></filter><path id='f' d='M18 0l13 -16M18 0l12 17M27 1l17 -19M27 1l15 21M36 1l20 -22M36 1l16 24M45 2l22 -23M45 2l17 27M54 3l24 -24M54 3l18 29M63 4l25 -24M63 4l18 30M72 5l25 -24M72 5l17 31M81 7l26 -23M81 7l16 31M89 8l25 -22M89 8l15 30M98 10l25 -21M98 10l14 29M107 12l24 -19M107 12l13 27M116 14l22 -17M116 14l11 25M125 17l20 -15M125 17l10 23M133 19l18 -13M133 19l8 21M142 22l16 -11M142 22l7 18M150 24l13 -9M150 24l5 15M159 27l10 -6M159 27l4 11M0 0L18 0L36 1L54 3L72 5L89 8L107 12L125 17L142 22L159 27L167 30'/><path id='h' d='M18 -0l12 -17M18 -0l14 16M27 -1l14 -21M27 -1l17 19M36 -2l15 -25M36 -2l20 21M45 -3l16 -28M45 -3l23 22M54 -4l16 -30M54 -4l25 23M63 -6l16 -31M63 -6l26 23M71 -8l15 -32M71 -8l27 22M80 -10l14 -32M80 -10l27 21M89 -12l13 -31M89 -12l27 20M98 -15l12 -30M98 -15l26 18M106 -17l10 -29M106 -17l25 17M115 -20l9 -27M115 -20l24 15M123 -24l7 -24M123 -24l22 13M131 -27l6 -21M131 -27l19 11M140 -31l4 -18M140 -31l17 9M148 -35l3 -15M148 -35l14 7M156 -39l2 -12M156 -39l11 5M0 -0L18 -0L36 -2L54 -4L71 -8L89 -12L106 -17L123 -24L140 -31L156 -39L164 -43'/><path id='r' d='M0 0L18 0L36 1L54 3L72 5L89 8L107 12L125 17L142 22L159 27L167 30'/><path id='q' d='M0 -0L18 -0L36 -2L54 -4L71 -8L89 -12L106 -17L123 -24L140 -31L156 -39L164 -43'/><g id='c' fill='none' stroke-linecap='round' stroke-width='5.6'><use href='%23f' stroke='%231d7439' transform='rotate(-4) scale(0.82 0.95)'/><use href='%23f' stroke='%23267f42' transform='rotate(66) scale(0.87 1.03)'/><use href='%23h' stroke='%231d7439' transform='rotate(126) scale(0.86 1.00)'/><use href='%23h' stroke='%231d7439' transform='rotate(192) scale(0.85 1.07)'/><use href='%23f' stroke='%23267f42' transform='rotate(261) scale(0.85 0.96)'/><use href='%23f' stroke='%231d7439' transform='rotate(328) scale(0.92 1.01)'/><use href='%23f' stroke='%2336a054' transform='rotate(42) scale(0.94 1.06)'/><use href='%23h' stroke='%2348b163' transform='rotate(110) scale(1.05 1.04)'/><use href='%23f' stroke='%2336a054' transform='rotate(185) scale(0.93 0.95)'/><use href='%23f' stroke='%2348b163' transform='rotate(252) scale(0.97 1.05)'/><use href='%23h' stroke='%2348b163' transform='rotate(307) scale(1.02 0.88)'/></g></defs><use href='%23c' x='246' y='250' filter='url(%23b)'/><use href='%23c' x='228' y='224'/><g fill='none' stroke='%23d9efa5' stroke-opacity='.5' stroke-width='1.5' stroke-linecap='round' transform='translate(228 224)'><use href='%23r' transform='rotate(-4) scale(0.82 0.95)'/><use href='%23r' transform='rotate(42) scale(0.94 1.06)'/><use href='%23r' transform='rotate(66) scale(0.87 1.03)'/><use href='%23q' transform='rotate(110) scale(1.05 1.04)'/><use href='%23q' transform='rotate(126) scale(0.86 1.00)'/><use href='%23r' transform='rotate(185) scale(0.93 0.95)'/><use href='%23q' transform='rotate(192) scale(0.85 1.07)'/><use href='%23r' transform='rotate(252) scale(0.97 1.05)'/><use href='%23r' transform='rotate(261) scale(0.85 0.96)'/><use href='%23q' transform='rotate(307) scale(1.02 0.88)'/><use href='%23r' transform='rotate(328) scale(0.92 1.01)'/></g><circle cx='228' cy='224' r='17' fill='%23256f38'/><g fill='%236e4a22'><circle cx='220' cy='218' r='9.5'/><circle cx='238' cy='222' r='9'/><circle cx='226' cy='235' r='8.5'/></g><g fill='%23b98a52' fill-opacity='.7'><circle cx='217' cy='215' r='3'/><circle cx='235' cy='219' r='2.8'/><circle cx='223' cy='232' r='2.6'/></g></svg>");
+}
+[data-theme="beach"] body {
+  background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='620' height='150'><defs><linearGradient id='w' gradientUnits='userSpaceOnUse' x1='0' y1='0' x2='0' y2='58'><stop offset='0' stop-color='%239be8da'/><stop offset='1' stop-color='%23d3f6ea' stop-opacity='.8'/></linearGradient><linearGradient id='s' gradientUnits='userSpaceOnUse' x1='0' y1='30' x2='0' y2='150'><stop offset='0' stop-color='%23a0733f' stop-opacity='.66'/><stop offset='1' stop-color='%23a0733f' stop-opacity='0'/></linearGradient><path id='e' d='M-10.0 47.4L10.0 51.8L30.0 53.5L50.0 52.1L70.0 49.5L90.0 48.0L110.0 48.5L130.0 49.8L150.0 49.8L170.0 47.9L190.0 45.6L210.0 45.0L230.0 47.0L250.0 50.2L270.0 52.0L290.0 50.9L310.0 47.8L330.0 44.9L350.0 43.5L370.0 43.1L390.0 41.7L410.0 38.1L430.0 33.2L450.0 29.6L470.0 29.1L490.0 31.6L510.0 35.0L530.0 37.3L550.0 38.2L570.0 39.4L590.0 42.5L610.0 47.4L630.0 51.8'/></defs><rect y='30' width='620' height='120' fill='url(%23s)'/><path d='M-10.0 47.4L10.0 51.8L30.0 53.5L50.0 52.1L70.0 49.5L90.0 48.0L110.0 48.5L130.0 49.8L150.0 49.8L170.0 47.9L190.0 45.6L210.0 45.0L230.0 47.0L250.0 50.2L270.0 52.0L290.0 50.9L310.0 47.8L330.0 44.9L350.0 43.5L370.0 43.1L390.0 41.7L410.0 38.1L430.0 33.2L450.0 29.6L470.0 29.1L490.0 31.6L510.0 35.0L530.0 37.3L550.0 38.2L570.0 39.4L590.0 42.5L610.0 47.4L630.0 51.8V0H-10Z' fill='url(%23w)'/><g fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round'><use href='%23e' y='-27' stroke-opacity='.4' stroke-width='2.2' stroke-dasharray='70 26 120 40 46 30' transform='translate(620 0) scale(-1 1)'/><use href='%23e' y='8' stroke-opacity='.32' stroke-width='13'/><use href='%23e' stroke-width='5.4'/><use href='%23e' y='-3.5' stroke-opacity='.85' stroke-width='8.5' stroke-dasharray='20 27 8 36 28 46 5 30'/></g><g fill='%23fff' fill-opacity='.75'><circle cx='38' cy='40' r='1.6'/><circle cx='61' cy='36' r='1.1'/><circle cx='133' cy='36' r='1.8'/><circle cx='150' cy='30' r='1.0'/><circle cx='238' cy='39' r='1.4'/><circle cx='301' cy='36' r='1.9'/><circle cx='322' cy='30' r='1.1'/><circle cx='409' cy='25' r='1.5'/><circle cx='447' cy='17' r='1.2'/><circle cx='523' cy='22' r='1.8'/><circle cx='581' cy='27' r='1.1'/></g></svg>"), url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='420' height='260'><defs><path id='a' d='M-10.0 3.7L4.0 3.9L18.0 3.0L32.0 1.1L46.0 -0.5L60.0 -0.3L74.0 1.2L88.0 2.7L102.0 2.7L116.0 1.1L130.0 -0.8L144.0 -1.7L158.0 -1.8L172.0 -2.1L186.0 -3.7L200.0 -6.4L214.0 -8.6L228.0 -8.8L242.0 -7.0L256.0 -4.6L270.0 -3.0L284.0 -2.2L298.0 -1.2L312.0 1.0L326.0 4.2L340.0 6.7L354.0 7.3L368.0 6.1L382.0 4.3L396.0 3.5L410.0 3.7L424.0 3.9'/></defs><g fill='none' stroke='%23fff' stroke-linecap='round'><use href='%23a' y='26' stroke-opacity='0.07' stroke-width='1.6' stroke-dasharray='54 38 88 60'/><use href='%23a' y='66' stroke-opacity='0.11' stroke-width='1.9' stroke-dasharray='80 52 40 44' transform='translate(420 0) scale(-1 1)'/><use href='%23a' y='106' stroke-opacity='0.14' stroke-width='2.1' stroke-dasharray='36 60 96 40'/><use href='%23a' y='146' stroke-opacity='0.18' stroke-width='2.4' stroke-dasharray='70 34 50 66' transform='translate(420 0) scale(-1 1)'/><use href='%23a' y='186' stroke-opacity='0.21' stroke-width='2.6' stroke-dasharray='90 46 44 52'/><use href='%23a' y='226' stroke-opacity='0.25' stroke-width='2.9' stroke-dasharray='48 40 76 58' transform='translate(420 0) scale(-1 1)'/></g></svg>"), linear-gradient(180deg, #0a84a3 0, #17a8b6 34%, #52cdc5 74%, #9be8da 100%), var(--sand);
+  background-repeat: repeat-x, repeat-x, no-repeat, repeat;
+  background-size: 620px 150px, 420px 260px, 100% calc(var(--shore) - 76px), 260px 260px;
+  background-position: 0 calc(var(--shore) - 78px), 0 calc(var(--shore) - 336px), 0 0, 0 0; }
+[data-theme="beach"] body::before { background: var(--palm) left -176px top 44% / 430px 430px no-repeat, var(--palm) right -196px top 82% / 480px 480px no-repeat, var(--light); }
+@media (max-width: 700px) { [data-theme="beach"] body::before { background: var(--palm) left -124px top 36% / 260px 260px no-repeat, var(--palm) right -138px top 84% / 290px 290px no-repeat, var(--light); } }
+[data-theme="beach"] #tagline { text-shadow: 0 1px 2px rgba(0,70,85,.6); }
+[data-theme="beach"] #boardBox { margin: 58px auto 44px; }
+[data-theme="beach"] #board { gap: 0; }
+[data-theme="beach"] #boardBox::before { top: -20px; right: -20px; bottom: -20px; left: -20px; border-radius: 34px;
+  background: var(--sand), linear-gradient(155deg, rgba(255,255,255,.2), rgba(255,255,255,0) 42%), #c8a777;
+  box-shadow: 0 0 20px 14px rgba(200,167,119,.92); }
+@media (max-width: 520px) {
+  [data-theme="beach"] #boardBox { margin: 50px auto 36px; }
+  [data-theme="beach"] #boardBox::before { top: -14px; right: -12px; bottom: -14px; left: -12px; border-radius: 22px; box-shadow: 0 0 12px 8px rgba(200,167,119,.92); }
+}
+[data-theme="beach"] #lines { display: block; position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+[data-theme="beach"] #lines .rim { stroke: rgba(255,240,206,.55); stroke-width: 7.5; }
+[data-theme="beach"] #lines .cut { stroke: #96703f; stroke-width: 3.4; }
+[data-theme="beach"] #lines .shade { stroke: rgba(58,34,8,.5); stroke-width: 1.5; transform: translate(-.6px, -.7px); }
+[data-theme="beach"] #lines .lit { stroke: rgba(255,236,196,.6); stroke-width: 1; transform: translate(1.1px, 1.2px); }
+[data-theme="beach"] .cell.can, [data-theme="beach"] .cell.sel, [data-theme="beach"] .cell.tgt { cursor: pointer; }
+[data-theme="beach"] .dish { top: 14%; left: 11%; width: 78%; height: 78%; border-radius: 50%; }
+[data-theme="beach"] .cell .stones { left: 15%; top: 18%; width: 70%; height: 70%; }
+[data-theme="beach"] .cell.can .dish { background: rgba(255,255,255,.16); box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--ok), 0 0 0 9px var(--ok-soft); }
+[data-theme="beach"] .cell.can:hover .dish { transform: scale(1.02); }
+[data-theme="beach"] .cell.sel .dish { background: rgba(255,255,255,.3); box-shadow: 0 0 0 2px #fff, 0 0 0 6px var(--ok), 0 0 16px 9px var(--ok-soft); }
+[data-theme="beach"] .cell.tgt .dish { background: rgba(255,255,255,.12); box-shadow: 0 0 0 9px var(--ok-soft); }
+[data-theme="beach"] .cell.tgt .dish::after { content: ""; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; border-radius: 50%; border: 3px dashed #fff; }
+[data-theme="beach"] .cell.tgt:hover .dish { transform: scale(1.02); }
+[data-theme="beach"] .cell.void .dish { background: rgba(255,226,140,.35); box-shadow: 0 0 0 4px var(--win), 0 0 24px 10px var(--win-soft); }
+[data-theme="beach"] .cell .count { left: 6%; top: 6%; color: #fff; font-weight: 700; text-shadow: 0 1px 1px rgba(0,60,70,.55); background: radial-gradient(circle at 34% 26%, #8fe3d6, #27a9a3 58%, #0f7c82); box-shadow: 0 0 0 1px rgba(8,92,98,.6), inset 0 1.5px 1px rgba(255,255,255,.55), 1px 3px 5px rgba(60,35,5,.5); }
+[data-theme="beach"] .cell.void .count { color: #fff; }
+[data-theme="beach"] #board.plain .count { text-shadow: none; }
+[data-theme="beach"] .cell.sel::after, [data-theme="beach"] .cell.tgt::after { left: calc(6% + var(--fs) * 1.66); top: calc(6% + var(--fs) * .3); }
+[data-theme="beach"] .cell .coord { right: 7%; top: 7%; color: rgba(84,56,22,.8); font-weight: 700; }
+[data-theme="beach"] .stones i, [data-theme="beach"] #fly i { border: 0; border-radius: 0; box-shadow: none; background: var(--sh) center / 100% 100% no-repeat; }
+[data-theme="beach"] .k0 { --sh: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><filter id='b'><feGaussianBlur stdDeviation='1.25'/></filter><path id='o' d='M17.5 39.5L1.0 29.3Q-0.3 24.0 2.6 21.2Q3.2 15.7 7.5 14.1Q10.0 9.1 15.0 9.2Q19.1 5.5 24.0 7.5Q28.9 5.5 33.0 9.2Q38.0 9.1 40.5 14.1Q44.8 15.7 45.4 21.2Q48.3 24.0 47.0 29.3L30.5 39.5ZM15 37.6L16.6 43.6H31.4L33 37.6Z'/><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='24' cy='42' r='38'><stop offset='0' stop-color='%23fff3e8'/><stop offset='0.55' stop-color='%23fabfa3'/><stop offset='1' stop-color='%23e98b6f'/></radialGradient></defs><use href='%23o' fill='%233a2408' fill-opacity='.46' filter='url(%23b)' transform='translate(.9 1.4)'/><use href='%23o' fill='url(%23g)' stroke='%23c5604a' stroke-width='.6' stroke-opacity='.7'/><path d='M24 41L3.7 22.2M24 41L8.3 15.4M24 41L15.5 10.8M24 41L24.0 9.2M24 41L32.5 10.8M24 41L39.7 15.4M24 41L44.3 22.2' fill='none' stroke='%23c5604a' stroke-width='.9' stroke-opacity='.55' stroke-linecap='round'/><path d='M9.7 31.3L11.3 26.9L14.5 23.2L19.0 20.8L24.0 19.9L29.0 20.8L33.5 23.2L36.7 26.9L38.3 31.3' fill='none' stroke='%23fff' stroke-width='1.5' stroke-opacity='.34'/><ellipse cx='17' cy='15.5' rx='7' ry='3.8' fill='%23fff' fill-opacity='.36' transform='rotate(-38 17 15.5)'/></svg>"); }
+[data-theme="beach"] .k1 { --sh: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><filter id='b'><feGaussianBlur stdDeviation='1.25'/></filter><path id='o' d='M17.5 39.5L1.0 29.3Q-0.3 24.0 2.6 21.2Q3.2 15.7 7.5 14.1Q10.0 9.1 15.0 9.2Q19.1 5.5 24.0 7.5Q28.9 5.5 33.0 9.2Q38.0 9.1 40.5 14.1Q44.8 15.7 45.4 21.2Q48.3 24.0 47.0 29.3L30.5 39.5ZM15 37.6L16.6 43.6H31.4L33 37.6Z'/><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='24' cy='42' r='38'><stop offset='0' stop-color='%23ffffff'/><stop offset='0.55' stop-color='%23fcecc9'/><stop offset='1' stop-color='%23e8c888'/></radialGradient></defs><use href='%23o' fill='%233a2408' fill-opacity='.46' filter='url(%23b)' transform='translate(.9 1.4)'/><use href='%23o' fill='url(%23g)' stroke='%23c29a52' stroke-width='.6' stroke-opacity='.7'/><path d='M24 41L3.7 22.2M24 41L8.3 15.4M24 41L15.5 10.8M24 41L24.0 9.2M24 41L32.5 10.8M24 41L39.7 15.4M24 41L44.3 22.2' fill='none' stroke='%23c29a52' stroke-width='.9' stroke-opacity='.55' stroke-linecap='round'/><path d='M9.7 31.3L11.3 26.9L14.5 23.2L19.0 20.8L24.0 19.9L29.0 20.8L33.5 23.2L36.7 26.9L38.3 31.3' fill='none' stroke='%23fff' stroke-width='1.5' stroke-opacity='.34'/><ellipse cx='17' cy='15.5' rx='7' ry='3.8' fill='%23fff' fill-opacity='.36' transform='rotate(-38 17 15.5)'/></svg>"); }
+[data-theme="beach"] .k2 { --sh: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><filter id='b'><feGaussianBlur stdDeviation='1.25'/></filter><path id='o' d='M24 4.5C33 4.5 38.5 13 38.5 24S33 43.5 24 43.5 9.5 35 9.5 24 15 4.5 24 4.5Z'/><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='19' cy='14' r='31'><stop offset='0' stop-color='%23fffdf6'/><stop offset='0.55' stop-color='%23f2dfbe'/><stop offset='1' stop-color='%23c69c6a'/></radialGradient></defs><use href='%23o' fill='%233a2408' fill-opacity='.46' filter='url(%23b)' transform='translate(.9 1.4)'/><use href='%23o' fill='url(%23g)' stroke='%23c69c6a' stroke-width='.6'/><path d='M24.8 8.5C22.4 16 27.4 31 24.4 39.8' fill='none' stroke='%23fff' stroke-opacity='.55' stroke-width='5.4' stroke-linecap='round'/><path d='M23.3 13.0h-3.3M26.4 13.0h3.3M23.3 16.0h-3.3M26.4 16.0h3.3M23.3 19.0h-3.3M26.4 19.0h3.3M23.3 22.0h-3.3M26.4 22.0h3.3M23.3 25.0h-3.3M26.4 25.0h3.3M23.3 28.0h-3.3M26.4 28.0h3.3M23.3 31.0h-3.3M26.4 31.0h3.3M23.3 34.0h-3.3M26.4 34.0h3.3' fill='none' stroke='%237a5431' stroke-width='.85' stroke-opacity='.75' stroke-linecap='round'/><path d='M24.8 8.5C22.4 16 27.4 31 24.4 39.8' fill='none' stroke='%237a5431' stroke-width='2.1' stroke-linecap='round'/><ellipse cx='16.5' cy='16' rx='3.4' ry='6.5' fill='%23fff' fill-opacity='.4' transform='rotate(18 16.5 16)'/></svg>"); }
+[data-theme="beach"] .k3 { --sh: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><filter id='b'><feGaussianBlur stdDeviation='1.25'/></filter><path id='o' d='M23 4.6C34 3.8 44 13 44 25C44 37 35 44.4 24 44C13 43.6 4.4 35 4.4 24C4.4 13 12 5.4 23 4.6Z'/><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='21' cy='21' r='27'><stop offset='0' stop-color='%23f6f0fc'/><stop offset='0.6' stop-color='%23cfc1e2'/><stop offset='1' stop-color='%239584b4'/></radialGradient></defs><use href='%23o' fill='%233a2408' fill-opacity='.46' filter='url(%23b)' transform='translate(.9 1.4)'/><use href='%23o' fill='url(%23g)' stroke='%236b5a8e' stroke-width='.6' stroke-opacity='.6'/><path d='M22.5 23.3L21.8 23.7L21.0 23.7L20.2 23.3L19.7 22.5L19.7 21.4L20.2 20.4L21.2 19.8L22.6 19.7L23.8 20.4L24.7 21.7L24.7 23.4L23.9 25.1L22.2 26.1L20.0 26.2L18.0 25.1L16.6 22.9L16.6 20.2L17.9 17.6L20.7 15.9L24.1 15.8L27.5 17.6L29.6 21.0L29.7 25.4L27.5 29.6L23.1 32.4L17.5 32.5L12.2 29.7L8.7 24.1L8.5 17.0L12.1 10.2L19.2 5.8L28.2 5.5L36.8 10.1' fill='none' stroke='%236b5a8e' stroke-width='1.25' stroke-opacity='.62' stroke-linecap='round' stroke-linejoin='round'/><ellipse cx='17' cy='15.5' rx='7' ry='3.8' fill='%23fff' fill-opacity='.36' transform='rotate(-38 17 15.5)'/></svg>"); }
+[data-theme="beach"] .k4 { --sh: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><filter id='b'><feGaussianBlur stdDeviation='1.25'/></filter><path id='o' d='M23 4.6C34 3.8 44 13 44 25C44 37 35 44.4 24 44C13 43.6 4.4 35 4.4 24C4.4 13 12 5.4 23 4.6Z'/><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='21' cy='21' r='27'><stop offset='0' stop-color='%23fff5db'/><stop offset='0.6' stop-color='%23f1cb8d'/><stop offset='1' stop-color='%23c58b46'/></radialGradient></defs><use href='%23o' fill='%233a2408' fill-opacity='.46' filter='url(%23b)' transform='translate(.9 1.4)'/><use href='%23o' fill='url(%23g)' stroke='%2396602a' stroke-width='.6' stroke-opacity='.6'/><path d='M22.5 23.3L21.8 23.7L21.0 23.7L20.2 23.3L19.7 22.5L19.7 21.4L20.2 20.4L21.2 19.8L22.6 19.7L23.8 20.4L24.7 21.7L24.7 23.4L23.9 25.1L22.2 26.1L20.0 26.2L18.0 25.1L16.6 22.9L16.6 20.2L17.9 17.6L20.7 15.9L24.1 15.8L27.5 17.6L29.6 21.0L29.7 25.4L27.5 29.6L23.1 32.4L17.5 32.5L12.2 29.7L8.7 24.1L8.5 17.0L12.1 10.2L19.2 5.8L28.2 5.5L36.8 10.1' fill='none' stroke='%2396602a' stroke-width='1.25' stroke-opacity='.62' stroke-linecap='round' stroke-linejoin='round'/><ellipse cx='17' cy='15.5' rx='7' ry='3.8' fill='%23fff' fill-opacity='.36' transform='rotate(-38 17 15.5)'/></svg>"); }
+[data-theme="beach"] .k5 { --sh: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><filter id='b'><feGaussianBlur stdDeviation='1.25'/></filter><path id='o' d='M24 4A20 20 0 1 0 24 44A20 20 0 1 0 24 4Z'/><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='20' cy='18' r='30'><stop offset='0' stop-color='%23fffcf3'/><stop offset='0.55' stop-color='%23f0e5cb'/><stop offset='1' stop-color='%23cbb78c'/></radialGradient><ellipse id='p' cx='24' cy='14.6' rx='2.7' ry='6.3'/><ellipse id='u' cx='24' cy='7.7' rx='.95' ry='2.1'/></defs><use href='%23o' fill='%233a2408' fill-opacity='.46' filter='url(%23b)' transform='translate(.9 1.4)'/><use href='%23o' fill='url(%23g)' stroke='%23bca87c' stroke-width='.7'/><g fill='%23e3d3ad' stroke='%23b09a6e' stroke-width='.8'><use href='%23p' transform='rotate(0 24 24)'/><use href='%23p' transform='rotate(72 24 24)'/><use href='%23p' transform='rotate(144 24 24)'/><use href='%23p' transform='rotate(216 24 24)'/><use href='%23p' transform='rotate(288 24 24)'/></g><g fill='%238a7248' fill-opacity='.75'><use href='%23u' transform='rotate(36 24 24)'/><use href='%23u' transform='rotate(108 24 24)'/><use href='%23u' transform='rotate(180 24 24)'/><use href='%23u' transform='rotate(252 24 24)'/><use href='%23u' transform='rotate(324 24 24)'/><circle cx='24' cy='24' r='1.3'/></g><ellipse cx='16.5' cy='13.5' rx='6' ry='3' fill='%23fff' fill-opacity='.3' transform='rotate(-38 16.5 13.5)'/></svg>"); }
+[data-theme="beach"] .k6 { --sh: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><filter id='b'><feGaussianBlur stdDeviation='1.25'/></filter><path id='o' d='M24 43C19 43 5 34 4.5 22C4 11 13 5 24 5S44 11 43.5 22C43 34 29 43 24 43Z'/><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='24' cy='43' r='41'><stop offset='0' stop-color='%23ffffff'/><stop offset='0.5' stop-color='%23e8eef1'/><stop offset='1' stop-color='%23b6c5cd'/></radialGradient></defs><use href='%23o' fill='%233a2408' fill-opacity='.46' filter='url(%23b)' transform='translate(.9 1.4)'/><use href='%23o' fill='url(%23g)' stroke='%238da1ad' stroke-width='.6' stroke-opacity='.8'/><g fill='none' stroke='%238da1ad' stroke-opacity='.55'><use href='%23o' stroke-width='1.10' transform='translate(24 43) scale(0.82) translate(-24 -43)'/><use href='%23o' stroke-width='1.41' transform='translate(24 43) scale(0.64) translate(-24 -43)'/><use href='%23o' stroke-width='1.96' transform='translate(24 43) scale(0.46) translate(-24 -43)'/><use href='%23o' stroke-width='3.21' transform='translate(24 43) scale(0.28) translate(-24 -43)'/></g><ellipse cx='17' cy='15.5' rx='7' ry='3.8' fill='%23fff' fill-opacity='.36' transform='rotate(-38 17 15.5)'/></svg>"); }
+[data-theme="beach"] .k7 { --sh: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><filter id='b'><feGaussianBlur stdDeviation='1.25'/></filter><path id='o' d='M24 3C30 9 36 15.5 37 24.5C38 34.5 31 45 23 45C15 45 10.6 37 11.6 28C12.6 19 19 9 24 3Z'/><linearGradient id='g' x1='.1' y1='.1' x2='.9' y2='.9'><stop offset='0' stop-color='%23fff2df'/><stop offset='.5' stop-color='%23f4c99f'/><stop offset='1' stop-color='%23d69560'/></linearGradient></defs><use href='%23o' fill='%233a2408' fill-opacity='.46' filter='url(%23b)' transform='translate(.9 1.4)'/><use href='%23o' fill='url(%23g)' stroke='%23a5663a' stroke-width='.6' stroke-opacity='.7'/><path d='M27.5 26.5C34 28 34.5 38.5 27 42.5C29.6 37.5 29.8 32 27.5 26.5Z' fill='%23e68a78' fill-opacity='.8'/><path d='M20.3 9.6Q24.2 11.8 27.8 8.4M17 15.8Q24 20 31.6 14M13.6 23.4Q24 30 35.8 21.4' fill='none' stroke='%23a5663a' stroke-width='1.1' stroke-opacity='.6' stroke-linecap='round'/><ellipse cx='18.5' cy='22' rx='2.6' ry='7' fill='%23fff' fill-opacity='.38' transform='rotate(16 18.5 22)'/></svg>"); }
+[data-theme="beach"] .k8 { --sh: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'><defs><filter id='b'><feGaussianBlur stdDeviation='1.25'/></filter><path id='o' d='M24 43C19 43 5 34 4.5 22C4 11 13 5 24 5S44 11 43.5 22C43 34 29 43 24 43Z'/><radialGradient id='g' gradientUnits='userSpaceOnUse' cx='24' cy='43' r='41'><stop offset='0' stop-color='%23ffffff'/><stop offset='0.5' stop-color='%23fcd6db'/><stop offset='1' stop-color='%23e69cab'/></radialGradient></defs><use href='%23o' fill='%233a2408' fill-opacity='.46' filter='url(%23b)' transform='translate(.9 1.4)'/><use href='%23o' fill='url(%23g)' stroke='%23c5728a' stroke-width='.6' stroke-opacity='.8'/><g fill='none' stroke='%23c5728a' stroke-opacity='.55'><use href='%23o' stroke-width='1.10' transform='translate(24 43) scale(0.82) translate(-24 -43)'/><use href='%23o' stroke-width='1.41' transform='translate(24 43) scale(0.64) translate(-24 -43)'/><use href='%23o' stroke-width='1.96' transform='translate(24 43) scale(0.46) translate(-24 -43)'/><use href='%23o' stroke-width='3.21' transform='translate(24 43) scale(0.28) translate(-24 -43)'/></g><ellipse cx='17' cy='15.5' rx='7' ry='3.8' fill='%23fff' fill-opacity='.36' transform='rotate(-38 17 15.5)'/></svg>"); }
+
 /* ---------- phones ---------- */
 @media (max-width: 520px) {
   h1 { font-size: 22px; padding: 6px 11px 7px; border-radius: 11px; }
@@ -355,6 +419,7 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
   </section>
 
   <div id="boardBox">
+    <svg id="lines" aria-hidden="true"></svg>
     <div id="board"></div>
     <svg id="arrow" aria-hidden="true"></svg>
     <div id="fly" aria-hidden="true"></div>
@@ -417,6 +482,7 @@ summary { cursor: pointer; font-weight: 600; font-size: 14.5px; }
         <label><input type="radio" name="theme" value="plain"><span data-t="thPlain">Classic</span></label>
         <label><input type="radio" name="theme" value="chalet"><span data-t="thChalet">Chalet</span></label>
         <label><input type="radio" name="theme" value="palace"><span data-t="thPalace">Palace</span></label>
+        <label><input type="radio" name="theme" value="beach"><span data-t="thBeach">Beach</span></label>
       </div>
       <p class="hint" id="themeNet" data-t="themeNet" hidden>Your opponent sees the same one.</p>
     </div>
@@ -892,16 +958,25 @@ const Entropy = (() => {
        loose   how far a stone may lie from its place, as a share of its size: a heap, not a pattern
        small   how much smaller than the largest a stone may be
        dark    the page is dark: the rain of a lost game is drawn light
+       wide    the widest a stone may be drawn, in pixels (34 unless said)
+       shore   the page has a waterline that stops just above the board, wherever the board is (--shore)
      Online, the guest's page takes the host's environment (it travels with the game). */
   const THEMES = {
     plain: { round: false },
     chalet: { round: true, kinds: 7, cuts: 0, turn: 0, loose: 0.1, small: 0.14, dark: true },
-    palace: { round: true, kinds: 5, cuts: 3, turn: 22.5, loose: 0, small: 0.08, dark: true }
+    palace: { round: true, kinds: 5, cuts: 3, turn: 22.5, loose: 0, small: 0.08, dark: true },
+    beach: { round: true, kinds: 9, cuts: 0, turn: 0, loose: 0.12, small: 0.16, dark: false, wide: 40, shore: true }
   };
   function applyTheme() {
     const root = document.documentElement;
     if (S.theme === 'plain') root.removeAttribute('data-theme'); else root.setAttribute('data-theme', S.theme);
     if (G && cells.length) { cells.forEach(c => { c.n = -1; }); render(); }
+  }
+  let shoreAt = -1;
+  function shoreline() {                            // tells the style sheet how far down the page the board starts
+    if (!THEMES[S.theme].shore) return;
+    const y = Math.round($('boardBox').getBoundingClientRect().top + (window.scrollY || 0));
+    if (y !== shoreAt) { shoreAt = y; document.documentElement.style.setProperty('--shore', y + 'px'); }
   }
   function hostTheme(t) {                           // the guest's page dresses as the host's
     if (!THEMES[t] || t === S.theme) return;
@@ -934,7 +1009,7 @@ const Entropy = (() => {
       computer: 'Computer', random: 'Random', beginner: 'Beginner', advanced: 'Advanced', expert: 'Expert',
       first: 'First number named by', you: 'You', theCpu: 'Computer', firstHint: 'Switches at every game.',
       board: 'Board', stonesPer: 'Stones per cell', newGame: 'New game', dev: "Developer's mode", verdicts: 'Show solver verdicts',
-      theme: 'Environment', thPlain: 'Classic', thChalet: 'Chalet', thPalace: 'Palace', themeNet: 'Your opponent sees the same one.',
+      theme: 'Environment', thPlain: 'Classic', thChalet: 'Chalet', thPalace: 'Palace', thBeach: 'Beach', themeNet: 'Your opponent sees the same one.',
       again: 'Play again', moves: 'Moves', rules: 'Rules', setup: 'Game setup', numbers: 'Number of stones to move', size: 'Board size n',
       chances: 'Chances of winning', chancesHow: 'An estimate from the position on the board, for two evenly matched players.', pct: v => v + '%',
       chatWrite: 'Write a message…', chatSend: 'Send', chatNone: 'Messages you receive appear here.',
@@ -992,7 +1067,7 @@ const Entropy = (() => {
       computer: 'Ordinateur', random: 'Aléatoire', beginner: 'Débutant', advanced: 'Avancé', expert: 'Expert',
       first: 'Premier nombre annoncé par', you: 'Vous', theCpu: 'L\u2019ordinateur', firstHint: 'Alterne à chaque partie.',
       board: 'Plateau', stonesPer: 'Pierres par case', newGame: 'Nouvelle partie', dev: 'Mode développeur', verdicts: 'Afficher les verdicts du solveur',
-      theme: 'Décor', thPlain: 'Classique', thChalet: 'Chalet', thPalace: 'Palais', themeNet: 'Votre adversaire voit le même.',
+      theme: 'Décor', thPlain: 'Classique', thChalet: 'Chalet', thPalace: 'Palais', thBeach: 'Plage', themeNet: 'Votre adversaire voit le même.',
       again: 'Rejouer', moves: 'Coups', rules: 'Règles', setup: 'Réglages de la partie', numbers: 'Nombre de pierres à déplacer', size: 'Taille n du plateau',
       chances: 'Chances de gagner', chancesHow: 'Une estimation d’après la position sur le plateau, pour deux joueurs de même force.', pct: v => v + ' %',
       chatWrite: 'Écrire un message…', chatSend: 'Envoyer', chatNone: 'Les messages reçus s’affichent ici.',
@@ -1568,6 +1643,29 @@ const Entropy = (() => {
     carry = [];
     $('fly').textContent = '';
     fx.stop();
+    drawLines();
+  }
+  // The grid as someone would draw it in wet sand with a stick: one wavering groove per line, the same
+  // for a given board. Only the beach shows it (style sheet: #lines). A cell is 100 wide here.
+  function drawLines() {
+    const n = G.n, W = 100 * n;
+    let d = '';
+    for (let v = 0; v < 2; v++) for (let j = 0; j <= n; j++) {
+      const key = n * 50 + v * 25 + j, edge = j === 0 || j === n;
+      const at = j === 0 ? 3 : j === n ? W - 3 : 100 * j;
+      const from = (edge ? -7 : 0) + 6 * hash(key * 3), to = W + (edge ? 7 : 0) - 6 * hash(key * 3 + 1);
+      const lean = (hash(key * 3 + 2) - 0.5) * 2.4, p1 = hash(key * 7) * 6.2832, p2 = hash(key * 7 + 1) * 6.2832;
+      for (let q = from, first = true; ; q = Math.min(q + 11, to), first = false) {
+        const off = at + lean * (q / W - 0.5) + 1.25 * Math.sin(q / 41 + p1) + 0.5 * Math.sin(q / 15 + p2);
+        d += (first ? 'M' : 'L') + (v ? q.toFixed(1) + ' ' + off.toFixed(1) : off.toFixed(1) + ' ' + q.toFixed(1));
+        if (q >= to) break;
+      }
+    }
+    const el = $('lines');
+    el.setAttribute('viewBox', '0 0 ' + W + ' ' + W);
+    el.innerHTML = '<defs><filter id="sandy" x="-6%" y="-6%" width="112%" height="112%"><feTurbulence type="fractalNoise" baseFrequency=".11" numOctaves="2" seed="4" result="n"/>' +
+      '<feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter><path id="stick" d="' + d + '"/></defs>' +
+      '<g filter="url(#sandy)"><use href="#stick" class="rim"/><use href="#stick" class="cut"/><use href="#stick" class="shade"/><use href="#stick" class="lit"/></g>';
   }
   // Largest disc such that c discs fit in a w × h box.
   function fit(w, h, c) {
@@ -1675,7 +1773,7 @@ const Entropy = (() => {
     let d, size = 0;
     if (T.round) {                                 // an environment: a round dish that could hold the most stones, see pack()
       const R = (cells[0].stones.clientWidth || side * 0.62) / 2;
-      d = most <= 60 ? Math.min(pack(most).d * R, R * 0.56, 34) * 0.999 : 0;
+      d = most <= 60 ? Math.min(pack(most).d * R, R * 0.56, T.wide || 34) * 0.999 : 0;
       size = d / R;
     } else d = Math.min(fit(w, h, most), 30, w / 3) * 0.999;
     const plain = !(d >= (T.round ? 7 : 5));       // too many stones to draw: show numbers only
@@ -1713,6 +1811,7 @@ const Entropy = (() => {
     log.scrollTop = log.scrollHeight;
     showChances();
     analyse();
+    shoreline();
   }
   // The chances panel (closed unless the player opens it). Nothing is worked out while it is closed.
   // The figures are what Entropy.chances gives for the position, from the very first number on.
@@ -1849,7 +1948,7 @@ const Entropy = (() => {
       if (reduced || !ctx) return;                           // no animation for people who asked for none
       kind = k; cv.hidden = false; resize();
       t0 = 0; due = 0; rockets = []; sparks = []; flashes = []; drops = []; clouds = [];
-      dark = !!THEMES[S.theme].dark || !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      dark = THEMES[S.theme].round ? !!THEMES[S.theme].dark : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
       if (k === 'rain') {
         const band = Math.min(96, H * 0.14);
         for (let x = -40; x < W + 80; x += rnd(58, 100)) clouds.push({ x, y: band * rnd(0.18, 0.42), r: rnd(28, 46), sway: rnd(0, 6.28), back: Math.random() < 0.4 });
@@ -2063,7 +2162,7 @@ const Entropy = (() => {
   };
   window.addEventListener('resize', resized);
   window.addEventListener('resize', fx.resize);
-  if (window.ResizeObserver) new ResizeObserver(resized).observe($('board'));
+  if (window.ResizeObserver) { new ResizeObserver(resized).observe($('board')); new ResizeObserver(shoreline).observe(document.body); }
 
   tidy();
   if (GUEST) {
